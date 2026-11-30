@@ -7,7 +7,11 @@
         "dir::../src/instruction_fetch.v",
         "dir::../src/instruction_decoder.v",
         "dir::../src/immediate_generator.v",
-        "dir::../src/pipeline_registers.v"
+        "dir::../src/pipeline_registers.v",
+        "dir::../src/branch_control.v",
+        "dir::../src/branch_predictor.v",
+        "dir::../src/branch_target_buffer.v",
+        "dir::../src/branch_recovery.v"
     ],
 
     "CLOCK_PORT": "clk",

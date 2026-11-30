@@ -1,0 +1,65 @@
+// Gerado por scripts/gen_branch_prediction_program.py - nao editar.
+00300313 // 0x00 addi 6, 0, 3  ; x6 = 3 (iteracoes do laco externo)
+10000513 // 0x04 addi 10, 0, 256  ; x10 = base de dados
+00400113 // 0x08 addi 2, 0, 4  ; x2 = 4 (iteracoes do laco interno)
+00000a13 // 0x0C addi 20, 0, 0
+00000093 // 0x10 addi 1, 0, 0  ; 0x10 i = 0
+00052e03 // 0x14 lw 28, 10, 0  ; le a soma da iteracao anterior
+01ce8eb3 // 0x18 add 29, 29, 28
+00000013 // 0x1C addi 0, 0, 0  ; nop
+001181b3 // 0x20 add 3, 3, 1  ; 0x20 soma += i
+00108093 // 0x24 addi 1, 1, 1  ; i++
+00352023 // 0x28 sw 3, 10, 0  ; M[0x100] = soma
+fe20cae3 // 0x2C blt 1, 2, inner  ; 0x2C slot 3: laco interno (T,T,T,NT)
+001a0a13 // 0x30 addi 20, 20, 1  ; 0x30 conta saidas do laco interno
+00000663 // 0x34 beq 0, 0, fwd  ; 0x34 slot 1: sempre tomado
+00252223 // 0x38 sw 2, 10, 4  ; 0x38 caminho errado: NUNCA pode escrever M[0x104]
+06300b93 // 0x3C addi 23, 0, 99  ; 0x3C caminho errado: NUNCA pode escrever x23
+040002ef // 0x40 jal 5, func  ; 0x40 slot 0: chamada 1
+00137493 // 0x44 andi 9, 6, 1  ; x9 = paridade de x6
+00048463 // 0x48 beq 9, 0, even  ; 0x48 slot 2: alterna (NT,T,NT)
+034002ef // 0x4C jal 5, func  ; 0x4C slot 3: chamada 2 (retorno diferente)
+fff30313 // 0x50 addi 6, 6, -1  ; 0x50 x6--
+00230a63 // 0x54 beq 6, 2, never  ; 0x54 slot 1: nunca tomado (2 desvios no grupo)
+fa031ce3 // 0x58 bne 6, 0, outer  ; 0x58 slot 2: laco externo (T,T,NT)
+001f0f13 // 0x5C addi 30, 30, 1  ; 0x5C executa exatamente 1 vez (apos saida)
+00052f83 // 0x60 lw 31, 10, 0  ; x31 = soma final
+0080006f // 0x64 jal 0, halt
+04d00b93 // 0x68 addi 23, 0, 77  ; nunca executado
+0000006f // 0x6C jal 0, halt  ; laco infinito de parada
+00000013 // 0x70
+00000013 // 0x74
+00000013 // 0x78
+00000013 // 0x7C
+001c8c93 // 0x80 addi 25, 25, 1  ; 0x80 conta chamadas
+002c9d13 // 0x84 slli 26, 25, 2
+01ad8db3 // 0x88 add 27, 27, 26
+00028067 // 0x8C jalr 0, 5, 0  ; 0x8C slot 3: retorno (alvo alterna)
+00000013 // 0x90
+00000013 // 0x94
+00000013 // 0x98
+00000013 // 0x9C
+00000013 // 0xA0
+00000013 // 0xA4
+00000013 // 0xA8
+00000013 // 0xAC
+00000013 // 0xB0
+00000013 // 0xB4
+00000013 // 0xB8
+00000013 // 0xBC
+00000013 // 0xC0
+00000013 // 0xC4
+00000013 // 0xC8
+00000013 // 0xCC
+00000013 // 0xD0
+00000013 // 0xD4
+00000013 // 0xD8
+00000013 // 0xDC
+00000013 // 0xE0
+00000013 // 0xE4
+00000013 // 0xE8
+00000013 // 0xEC
+00000013 // 0xF0
+00000013 // 0xF4
+00000013 // 0xF8
+00000013 // 0xFC

@@ -8,6 +8,11 @@ wire [127:0] decoded_instructions,decoded_pcs,decoded_immediate;
 wire [3:0] decoded_valid,decoded_uses_rs1,decoded_uses_rs2,decoded_reg_write,decoded_mem_read,decoded_mem_write,decoded_alu_src_imm,decoded_illegal;
 wire [19:0] decoded_rs1,decoded_rs2,decoded_rd,decoded_alu_op;
 wire [7:0] decoded_wb_sel;wire [15:0] decoded_branch_type;
+// Portas de predicao de desvios (sem uso aqui; resolve_* = 0 mantem o
+// front-end sempre sequencial, como no comportamento original).
+reg [3:0] resolve_valid=0, resolve_taken=0; reg [127:0] resolve_target=0;
+wire [3:0] decoded_predicted_taken, branch_kill_mask; wire [127:0] decoded_predicted_target;
+wire branch_mispredict; wire [31:0] branch_mispredict_target;
 central_processing_unit #(.IMEM_WORDS(16)) dut(.*);
 always #5 clk=~clk;
 initial begin
