@@ -282,7 +282,7 @@ modulos pre-existentes e aparecem tambem com eles isolados (p.ex.
 `memory_4wide`).
 
 `yosys synth -top central_processing_unit` generico (Yosys 0.62), sem
-erros e sem latches; unicos avisos: `pipeline_control` converte arrays em
+erros; unicos avisos: `pipeline_control` converte arrays em
 registradores. Celulas genericas (nao e area ASIC):
 
 | Bloco | Celulas |
@@ -296,7 +296,21 @@ registradores. Celulas genericas (nao e area ASIC):
 
 Com `IMEM_FILE = ""` a ROM de instrucoes e constante (NOPs) e o Yosys a
 elimina; uma sintese util precisa de `IMEM_FILE` ou de uma macro de
-memoria. `librelane/config.json` lista todos os arquivos do novo top
+memoria. Consequencia observada no LibreLane (Sky130, `config.json`
+atual): como so ha NOPs, nenhuma instrucao escreve registrador ou memoria
+e quase todo o datapath e removido por propagacao de constantes; restam
+~1 445 celulas / 17 796 um2 (497 flip-flops). Esse numero NAO representa
+a area da CPU.
+
+`Checker.YosysSynthChecks` (LibreLane): a versao anterior de
+`memory_4wide` lia a RAM num `always @(*)` com contadores `integer`
+atribuidos so dentro de `if`; o Yosys inferia `$dlatch` para `older` e
+`byte_no`, e o `byte_no` travado realimentava a propria cadeia de muxes
+(32 bits x 2 lacos = 64 problemas em `pre_synth_chk.rpt`). A leitura agora
+e gerada por `genvar` (cadeia de forwarding por lane, por byte, so com
+`assign`): 0 problemas e o checker passa. `latch.rpt` ainda lista latches
+de contadores `i` em `hazard_detection_unit` e `forwarding_unit` (mesmo
+padrao, sem laco e sem carga: descartados, nao contam como problema). `librelane/config.json` lista todos os arquivos do novo top
 (`pipeline_registers.v` saiu: o top nao o instancia mais); o fluxo fisico
 nao foi executado.
 

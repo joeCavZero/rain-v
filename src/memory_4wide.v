@@ -26,7 +26,7 @@ module memory_4wide #(
     input  wire [127:0] address,
     input  wire [127:0] write_data,
     input  wire [15:0]  byte_enable,
-    output reg  [127:0] read_data,
+    output wire [127:0] read_data,
     output wire [3:0]   address_valid
 );
     reg [31:0] mem [0:WORDS-1];
@@ -39,32 +39,37 @@ module memory_4wide #(
         end
     endgenerate
 
-    integer r,older,byte_no;
-    reg [31:0] read_word;
-    always @(*) begin
-        read_data = 128'b0;
-        read_word = 32'b0;
-        for (r=0; r<4; r=r+1) begin
-            if (request_valid[r] && address_valid[r]) begin
-                read_word = mem[address[r*32+2 +: 30]];
-                // Forwarding de stores anteriores (ordem crescente de lanes).
-                for (older=0; older<r; older=older+1) begin
-                    if (request_valid[older] && write_enable[older] &&
-                        address_valid[older] &&
-                        (address[older*32 +: 32] == address[r*32 +: 32])) begin
-                        for (byte_no=0; byte_no<4; byte_no=byte_no+1) begin
-                            if (byte_enable[older*4+byte_no])
-                                read_word[byte_no*8 +: 8] =
-                                    write_data[older*32+byte_no*8 +: 8];
-                        end
-                    end
+    /* Leitura combinacional, uma cadeia independente por lane.
+     * Tudo eh indexado por genvar (constantes de elaboracao): nao ha
+     * variavel procedural de laco em bloco combinacional, logo nada a
+     * reter entre avaliacoes (sem $dlatch e sem realimentacao).
+     *
+     * Lane r: estagio 0 = palavra da RAM; para cada lane mais antiga
+     * o = 0..r-1, em ordem crescente, os bytes habilitados de uma store
+     * valida no mesmo endereco substituem os do estagio anterior. Assim a
+     * store mais jovem entre as mais antigas vence por byte, e stores de
+     * lanes >= r nunca sao vistas. Lane sem pedido valido le zero. */
+    genvar r, older, byte_no;
+    generate
+        for (r=0; r<4; r=r+1) begin: READ_PORT
+            // estagio k da cadeia em stage[k*32 +: 32]
+            wire [32*(r+1)-1:0] stage;
+            wire        reading = request_valid[r] && address_valid[r];
+            assign stage[31:0] = mem[address[r*32+2 +: 30]];
+            for (older=0; older<r; older=older+1) begin: FORWARD
+                wire hit = request_valid[older] && write_enable[older] &&
+                           address_valid[older] &&
+                           (address[older*32 +: 32] == address[r*32 +: 32]);
+                for (byte_no=0; byte_no<4; byte_no=byte_no+1) begin: BYTE
+                    assign stage[(older+1)*32+byte_no*8 +: 8] =
+                        (hit && byte_enable[older*4+byte_no])
+                            ? write_data[older*32+byte_no*8 +: 8]
+                            : stage[older*32+byte_no*8 +: 8];
                 end
-                read_data[r*32 +: 32] = read_word;
-            end else begin
-                read_word = 32'b0;
             end
+            assign read_data[r*32 +: 32] = reading ? stage[r*32 +: 32] : 32'b0;
         end
-    end
+    endgenerate
 
     integer w,b;
     always @(posedge clk) begin
