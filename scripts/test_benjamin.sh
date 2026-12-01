@@ -11,8 +11,8 @@ OUT=target/benjamin
 mkdir -p "$OUT"
 
 BRANCH_SRCS="src/branch_predictor.v src/branch_target_buffer.v src/branch_recovery.v src/branch_control.v"
-FRONT_SRCS="src/central_processing_unit.v src/program_counter.v src/instruction_fetch.v \
-src/pipeline_registers.v src/instruction_decoder.v src/immediate_generator.v"
+FRONT_SRCS="src/front_end.v src/instruction_queue.v src/program_counter.v src/instruction_fetch.v \
+src/instruction_decoder.v src/immediate_generator.v"
 BACK_SRCS="src/dependency_checker.v src/hazard_detection_unit.v src/forwarding_unit.v \
 src/issue_unit.v src/pipeline_control.v src/arithmetic_logic_unit.v src/operand_selection.v \
 src/branch_unit.v src/execution_lane.v src/execution_unit.v src/register_bank.v \

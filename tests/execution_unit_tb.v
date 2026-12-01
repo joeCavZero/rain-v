@@ -13,6 +13,8 @@ wire [127:0] results, store_datas;
 wire [3:0] lane_valid;
 wire redirect, target_misaligned;
 wire [31:0] redirect_target;
+wire [3:0] lane_taken;
+wire [127:0] lane_target;
 execution_unit dut(.*);
 
 localparam ADD=5'd0, SUB=5'd1, XOR=5'd5, MUL=5'd10;
@@ -130,6 +132,11 @@ initial begin
     // Dois desvios tomados (lanes 1 e 3): vence o mais velho.
     branch_lane(3, 32'd1, 32'd2, BNE);
     expect_control(4'b0011, 1, 32'h00000144);
+    // Resolucao por lane (para a recuperacao de previsao): as duas lanes
+    // tomadas aparecem, sem a anulacao pela mais velha.
+    if (lane_taken !== 4'b1010 || lane_target[63:32] !== 32'h00000144 ||
+        lane_target[127:96] !== 32'h0000014C)
+        $fatal(1, "lane_taken=%b lane_target=%h", lane_taken, lane_target);
 
     // Desvio nao tomado nao anula ninguem.
     alu_lane(1, 32'd1, 32'd1, ADD);
@@ -149,6 +156,7 @@ initial begin
     // Lane nao emitida nao redireciona nem anula.
     issue_valid = 4'b0111;
     expect_control(4'b0111, 0, 32'h0);
+    if (lane_taken !== 4'b0000) $fatal(1, "lane nao emitida nao pode ser tomada");
     issue_valid = 4'b1111;
 
     // JALR com alvo desalinhado: (0x1002 + 0) nao e multiplo de 4.

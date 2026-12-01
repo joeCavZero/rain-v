@@ -11,6 +11,13 @@
    target_misaligned: o alvo escolhido nao e multiplo de 4 (sem extensao C,
    o fetch nao consegue buscar nele).
    alu_src_pc: AUIPC e a unica instrucao com imediato que nao le rs1.
+
+   lane_taken/lane_target: resolucao real de cada lane, SEM a anulacao por
+   desvio mais velho (lane_taken[i] = issue_valid[i] && desvio tomado;
+   lane_target[i] = alvo calculado). Usados pela recuperacao de previsao:
+   com predicao de desvios, as lanes apos um desvio tomado e PREVISTO
+   tomado sao o caminho correto, entao quem anula lanes e a recuperacao
+   (branch_kill_mask), nao lane_valid.
 */
 module execution_unit (
     input  wire [3:0]   issue_valid,
@@ -28,7 +35,9 @@ module execution_unit (
     output wire [3:0]   lane_valid,
     output wire         redirect,
     output reg  [31:0]  redirect_target,
-    output wire         target_misaligned
+    output wire         target_misaligned,
+    output wire [3:0]   lane_taken,
+    output wire [127:0] lane_target
 );
     wire [3:0]   lane_redirect;
     wire [127:0] lane_targets;
@@ -71,4 +80,6 @@ module execution_unit (
     end
 
     assign target_misaligned = redirect && (redirect_target[1:0] != 2'b00);
+    assign lane_taken  = lane_redirect;
+    assign lane_target = lane_targets;
 endmodule

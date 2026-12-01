@@ -13,9 +13,10 @@
  *   fetch_valid_out = fetch_valid sem os slots > k, e o proximo PC de
  *   fetch passa a ser o alvo do BTB (pc_load) em vez de fetch_pc + 16.
  *
- * LADO EXECUCAO (combinacional; vale no ciclo em que o grupo do buffer e
- * emitido): exec_* sao os slots do buffer (slot i = lane i do grupo
- * emitido), resolve_* e o resultado real das lanes executadas. A
+ * LADO EXECUCAO (combinacional; vale no ciclo em que o grupo e resolvido):
+ * exec_* sao PC, tipo e previsao de cada lane do grupo resolvido (na CPU
+ * completa vem do registrador ID/EX; no front-end isolado, da janela de
+ * emissao), resolve_* e o resultado real das lanes executadas. A
  * branch_recovery escolhe a lane mais antiga com erro; mispredict pede
  * redirect + flush do buffer e kill_mask anula as lanes mais jovens do
  * grupo em execucao.
@@ -26,14 +27,17 @@
  *      resolucoes e previsoes do ciclo (evento externo/legado).
  *   3. mispredict: PC <- mispredict_target, flush. Vale MESMO COM stall
  *      (o redirect corretivo vence o stall).
- *   4. stall: nada e buscado; PC parado; tabelas so treinam se houver
- *      mispredict (o grupo retido sera reapresentado e treinado depois).
+ *   4. stall: nada e buscado; PC parado. Independente disso,
+ *      resolve_hold = 1 (o grupo resolvido continua no buffer e sera
+ *      reapresentado) impede o treino, salvo com mispredict, para o mesmo
+ *      desvio nao treinar duas vezes. Backend com estagio EX registrado
+ *      (CPU completa) usa resolve_hold = 0.
  *   5. fetch com previsao tomada: PC <- alvo previsto.
  *   6. fetch sequencial: PC <- PC + 16 (program_counter).
  *
  * TREINO (borda de subida, apenas lanes aceitas):
  *   aceita = resolve_valid & exec_slot_valid & commit_mask
- *            & !external_redirect & (!stall | mispredict)
+ *            & !external_redirect & (!resolve_hold | mispredict)
  *   preditor: aceita & condicional (BEQ..BGEU), com o resultado real;
  *   BTB: aceita & controle (condicional/JAL/JALR) & tomado, com alvo real.
  *
@@ -51,8 +55,8 @@ module branch_control #(
     // ---- fetch / PC ----
     input  wire [31:0]  fetch_pc,               // PC do grupo buscado (slot 0)
     input  wire [3:0]   fetch_valid,            // slots existentes na ROM
-    input  wire         buffer_empty,           // pipeline_registers.empty
-    input  wire         stall,                  // front-end retido (pipeline_control)
+    input  wire         fetch_ready,            // destino do grupo (fila) aceita 4 slots
+    input  wire         stall,                  // segura o fetch (PC parado)
     input  wire         external_redirect,      // redirect legado/externo
     input  wire [31:0]  external_redirect_target,
     output wire [3:0]   fetch_valid_out,        // valid_in do buffer (pos-previsao)
@@ -72,6 +76,7 @@ module branch_control #(
     input  wire [3:0]   resolve_valid,          // lane executada (issue_valid)
     input  wire [3:0]   resolve_taken,          // branch_unit: valid && taken
     input  wire [127:0] resolve_target,         // branch_unit: alvo real
+    input  wire         resolve_hold,           // grupo resolvido sera reapresentado
     output wire         mispredict,             // redirect corretivo neste ciclo
     output wire [31:0]  mispredict_target,      // PC correto
     output wire [1:0]   mispredict_lane,
@@ -184,14 +189,14 @@ module branch_control #(
 
     // =================== controle de PC / buffer ===================
     assign buffer_flush  = external_redirect || mispredict;
-    assign fetch_enable  = buffer_empty && !stall && !buffer_flush;
+    assign fetch_enable  = fetch_ready && !stall && !buffer_flush;
     assign pc_load       = buffer_flush || (fetch_enable && (|first_taken));
     assign pc_load_value = external_redirect ? external_redirect_target :
                            mispredict        ? recovery_target :
                                                predicted_fetch_target;
 
     // =================== treino ===================
-    wire accept_cycle = !external_redirect && (!stall || mispredict) && (ENABLE != 0);
+    wire accept_cycle = !external_redirect && (!resolve_hold || mispredict) && (ENABLE != 0);
     wire [3:0] accepted = exec_resolve & recovery_commit & {4{accept_cycle}};
 
     // Classificacao das lanes em execucao pelo branch_type do decoder.

@@ -1,7 +1,8 @@
 `timescale 1ns/1ps
 /* Integracao da predicao de desvios com o processador 4-wide.
  *
- * central_processing_unit nao tem backend; este testbench monta um
+ * Modo "resolucao no mesmo ciclo" do front_end (a CPU completa, com EX
+ * registrado, e testada em cpu_program_tb). Este testbench monta um
  * backend real com os modulos existentes (backend combinacional,
  * INFLIGHT_STAGES = 0): dependency_checker, hazard_detection_unit,
  * forwarding_unit, issue_unit, register_bank, execution_unit,
@@ -9,12 +10,12 @@
  *
  * Ligacoes da predicao:
  *   resolve_valid  = issue_valid
- *   resolve_taken  = execution.lane_redirect   (valid && taken por lane)
- *   resolve_target = execution.lane_targets
- *     (sinais internos do execution_unit lidos por referencia hierarquica:
- *      o modulo nao exporta resultado por lane e seu teste usa .*; ver
- *      "Pendencias" em docs/BRANCH_PREDICTION_CONTRACT.md)
- *   lane efetiva   = execution.lane_valid & ~branch_kill_mask
+ *   resolve_taken  = execution.lane_taken   (valid && taken por lane)
+ *   resolve_target = execution.lane_target
+ *   resolve_pc/branch_type/predicted_* = janela emitida; resolve_hold = stall
+ *   lane efetiva   = issue_valid & ~branch_kill_mask
+ *     (NAO execution.lane_valid: apos um desvio previsto tomado as lanes
+ *      seguintes da janela ja sao o caminho previsto, que e o correto)
  *     (memoria e write back so enxergam lanes efetivas)
  *   pipeline_control.redirect = branch_mispredict (silencia o stall)
  *   redirect externo da CPU = 0 (o redirect agora e da recuperacao)
@@ -77,11 +78,13 @@ module bp_system #(
     wire branch_mispredict;
     wire [31:0] branch_mispredict_target;
 
-    central_processing_unit #(
+    wire [1:0] branch_mispredict_lane;
+    wire fetch_predicted_redirect;
+    front_end #(
         .IMEM_WORDS(64),
         .IMEM_FILE("inputs/branch_prediction_program.hex"),
         .BRANCH_PREDICTION(BRANCH_PREDICTION)
-    ) cpu (
+    ) fe (
         .clk(clk), .reset(reset), .stall(stall),
         .redirect(1'b0), .redirect_target(32'b0), .issue_count(issue_count),
         .pc(pc), .decoded_instructions(decoded_instructions), .decoded_pcs(decoded_pcs),
@@ -92,8 +95,13 @@ module bp_system #(
         .decoded_mem_read(decoded_mem_read), .decoded_mem_write(decoded_mem_write),
         .decoded_alu_src_imm(decoded_alu_src_imm), .decoded_illegal(decoded_illegal),
         .decoded_wb_sel(decoded_wb_sel), .decoded_branch_type(decoded_branch_type),
-        .resolve_valid(resolve_valid), .resolve_taken(resolve_taken),
-        .resolve_target(resolve_target),
+        .resolve_valid(resolve_valid), .resolve_pc(decoded_pcs),
+        .resolve_branch_type(decoded_branch_type),
+        .resolve_predicted_taken(decoded_predicted_taken),
+        .resolve_predicted_target(decoded_predicted_target),
+        .resolve_taken(resolve_taken), .resolve_target(resolve_target),
+        .resolve_hold(stall), .branch_mispredict_lane(branch_mispredict_lane),
+        .fetch_predicted_redirect(fetch_predicted_redirect),
         .decoded_predicted_taken(decoded_predicted_taken),
         .decoded_predicted_target(decoded_predicted_target),
         .branch_mispredict(branch_mispredict),
@@ -172,13 +180,12 @@ module bp_system #(
         .uses_rs1(decoded_uses_rs1), .wb_sels(decoded_wb_sel),
         .branch_types(decoded_branch_type), .results(results), .store_datas(store_datas),
         .lane_valid(lane_valid), .redirect(exec_redirect),
+        .lane_taken(resolve_taken), .lane_target(resolve_target),
         .redirect_target(exec_redirect_target), .target_misaligned(target_misaligned));
 
     assign resolve_valid  = issue_valid;
-    assign resolve_taken  = execution.lane_redirect;
-    assign resolve_target = execution.lane_targets;
 
-    wire [3:0] effective_valid = lane_valid & ~branch_kill_mask;
+    wire [3:0] effective_valid = issue_valid & ~branch_kill_mask;
 
     // ---------------- memoria e write back ----------------
     wire [11:0] funct3;
@@ -233,16 +240,14 @@ module bp_system #(
             cycles = cycles + 1;
             if (cycles > 2000) $fatal(1, "%0s: nao chegou ao halt", NAME);
 
-            // Metadados de previsao alinhados com o buffer de instrucoes:
-            // mesmos slots validos, e um slot previsto tomado e sempre o
-            // ultimo valido (os mais jovens foram cortados no fetch).
-            if (cpu.prediction_valid_out !== decoded_valid)
-                $fatal(1, "%0s: metadados desalinhados: %b x %b", NAME,
-                       cpu.prediction_valid_out, decoded_valid);
+            // Fluxo de fetch coerente na janela: cada slot seguinte e o
+            // proximo PC previsto do anterior (alvo previsto ou PC + 4).
             for (i = 0; i < 3; i = i + 1)
-                if (decoded_predicted_taken[i] && decoded_valid[i+1])
-                    $fatal(1, "%0s: slot %0d previsto tomado com slot mais jovem valido",
-                           NAME, i);
+                if (decoded_valid[i+1] && decoded_pcs[(i+1)*32 +: 32] !==
+                    (decoded_predicted_taken[i] ? decoded_predicted_target[i*32 +: 32]
+                                                : decoded_pcs[i*32 +: 32] + 32'd4))
+                    $fatal(1, "%0s: slot %0d nao segue o fluxo previsto do slot %0d",
+                           NAME, i + 1, i);
 
             // Recuperacao: o primeiro grupo apos o mispredict comeca no PC correto.
             if (pending_redirect && decoded_valid[0]) begin
@@ -266,7 +271,7 @@ module bp_system #(
                                    NAME, retired, i, decoded_pcs[i*32 +: 32],
                                    expected_trace[retired]);
                         if (decoded_predicted_taken[i] && resolve_taken[i] &&
-                            !cpu.branch_ctrl.lane_mispredict[i])
+                            !(branch_mispredict && branch_mispredict_lane == i))
                             correct_taken = correct_taken + 1;
                         retired = retired + 1;
                     end
@@ -274,13 +279,15 @@ module bp_system #(
 
             if (branch_mispredict && !done) begin
                 mispredicts = mispredicts + 1;
-                if (cpu.branch_ctrl.direction_error) direction_errors = direction_errors + 1;
-                if (cpu.branch_ctrl.target_error) target_errors = target_errors + 1;
-                if (cpu.branch_ctrl.direction_error &&
-                    decoded_predicted_taken[cpu.branch_ctrl.mispredict_lane])
-                    taken_to_not_taken = taken_to_not_taken + 1;
-                else if (cpu.branch_ctrl.direction_error)
-                    not_taken_to_taken = not_taken_to_taken + 1;
+                if (decoded_predicted_taken[branch_mispredict_lane] !==
+                    resolve_taken[branch_mispredict_lane]) begin
+                    direction_errors = direction_errors + 1;
+                    if (decoded_predicted_taken[branch_mispredict_lane])
+                        taken_to_not_taken = taken_to_not_taken + 1;
+                    else
+                        not_taken_to_taken = not_taken_to_taken + 1;
+                end else
+                    target_errors = target_errors + 1;
                 // lanes mortas pela recuperacao nunca retiram
                 if ((effective_valid & branch_kill_mask) !== 4'b0)
                     $fatal(1, "%0s: lane anulada chegou ao write back", NAME);
@@ -288,9 +295,10 @@ module bp_system #(
                 pending_target = branch_mispredict_target;
             end
 
-            if (cpu.fetch_enable)
+            // observacao (so testbench): slot do grupo de fetch previsto tomado
+            if (fetch_predicted_redirect)
                 fetch_slot_predicted = fetch_slot_predicted |
-                                       cpu.branch_ctrl.fetch_predicted_taken;
+                                       fe.branch_ctrl.fetch_predicted_taken;
         end
     end
 

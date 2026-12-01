@@ -11,7 +11,7 @@ module branch_control_tb;
 reg clk = 0, reset = 1;
 reg [31:0] fetch_pc = 0;
 reg [3:0] fetch_valid = 4'b1111;
-reg buffer_empty = 1, stall = 0;
+reg fetch_ready = 1, stall = 0, resolve_hold = 0;
 reg external_redirect = 0;
 reg [31:0] external_redirect_target = 0;
 wire [3:0] fetch_valid_out, fetch_predicted_taken;
@@ -40,7 +40,7 @@ wire [31:0] s_pc_value, s_mis_target;
 wire [1:0] s_mis_lane;
 branch_control #(.ENABLE(0), .BP_ENTRIES(16), .BTB_ENTRIES(8)) static_dut (
     .clk(clk), .reset(reset), .fetch_pc(fetch_pc), .fetch_valid(fetch_valid),
-    .buffer_empty(buffer_empty), .stall(stall), .external_redirect(external_redirect),
+    .fetch_ready(fetch_ready), .stall(stall), .resolve_hold(resolve_hold), .external_redirect(external_redirect),
     .external_redirect_target(external_redirect_target),
     .fetch_valid_out(s_valid_out), .fetch_predicted_taken(s_pred_taken),
     .fetch_predicted_target(s_pred_target), .fetch_enable(s_fetch_enable),
@@ -241,27 +241,30 @@ initial begin
     stall = 1;
     expect_fetch(32'h340, 4'b0011, 4'b0010, 1'b0, 0, "stall bloqueia previsao");
     if (fetch_enable !== 1'b0) $fatal(1, "stall deve bloquear fetch");
-    // buffer ocupado tambem nao busca
-    stall = 0; buffer_empty = 0;
-    expect_fetch(32'h340, 4'b0011, 4'b0010, 1'b0, 0, "buffer cheio");
-    if (fetch_enable !== 1'b0) $fatal(1, "buffer cheio deve bloquear fetch");
-    // mispredict durante stall: redirect vence, treina, flush
-    stall = 1;
+    // fila sem espaco tambem nao busca
+    stall = 0; fetch_ready = 0;
+    expect_fetch(32'h340, 4'b0011, 4'b0010, 1'b0, 0, "fila cheia");
+    if (fetch_enable !== 1'b0) $fatal(1, "fila cheia deve bloquear fetch");
+    // mispredict durante stall com grupo retido: redirect vence, treina, flush
+    stall = 1; resolve_hold = 1;
     resolve_taken_at(32'h500, BLT, 0, 32'h580);
     expect_exec(1, 32'h580, 1, 0, 4'b1110, 4'b0001, 4'b0001, "mispredict com stall");
     if (pc_load !== 1'b1 || pc_load_value !== 32'h580 || buffer_flush !== 1'b1 ||
         fetch_enable !== 1'b0)
         $fatal(1, "redirect deve vencer o stall");
     tick; idle_exec;
-    // stall sem mispredict: grupo retido, nao treina (sera treinado depois)
+    // grupo retido sem mispredict: nao treina (sera treinado depois)
     exec_group(32'h600, {NONE, NONE, NONE, BEQ}, 4'b1111);
     resolve_valid = 4'b1111;
-    expect_exec(0, 0, 0, 0, 4'b0000, 4'b0000, 4'b0000, "stall sem erro nao treina");
+    expect_exec(0, 0, 0, 0, 4'b0000, 4'b0000, 4'b0000, "grupo retido nao treina");
+    // stall so do fetch nao bloqueia o treino (resolucao em EX registrado)
+    resolve_hold = 0;
+    expect_exec(0, 0, 0, 0, 4'b0000, 4'b0001, 4'b0000, "stall de fetch treina");
     stall = 0;
     expect_exec(0, 0, 0, 0, 4'b0000, 4'b0001, 4'b0000, "sem stall treina");
     tick; idle_exec;
     // redirect externo vence o mispredict e cancela o treino do ciclo
-    buffer_empty = 1;
+    fetch_ready = 1;
     external_redirect = 1; external_redirect_target = 32'hABC0;
     resolve_taken_at(32'h700, BEQ, 0, 32'h780);
     expect_exec(0, 0, 0, 0, 4'b0000, 4'b0000, 4'b0000, "redirect externo cancela");

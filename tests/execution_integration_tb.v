@@ -1,9 +1,11 @@
 `timescale 1ns/1ps
-/* Front-end real (central_processing_unit) ligado ao execution_unit.
+/* Front-end real (front_end) ligado ao execution_unit.
    O testbench faz o papel do backend que ainda nao existe: o register file
    e um array, o Issue emite todo slot valido e legal, e o redirect do
    execution_unit volta para o front-end.
-   Programa em inputs/execution_program.hex. */
+   Programa em inputs/execution_program.hex.
+   (O front-end agora e o modulo front_end; central_processing_unit virou
+   a CPU completa.) */
 module execution_integration_tb;
 reg clk = 0, reset = 1, stall = 0;
 reg [2:0] issue_count = 0;
@@ -20,11 +22,15 @@ wire [15:0] decoded_branch_type;
 
 // Portas de predicao de desvios (sem uso aqui; resolve_* = 0 mantem o
 // front-end sempre sequencial, como no comportamento original).
-reg [3:0] resolve_valid=0, resolve_taken=0; reg [127:0] resolve_target=0;
+reg [3:0] resolve_valid=0, resolve_taken=0, resolve_predicted_taken=0;
+reg [127:0] resolve_target=0, resolve_pc=0, resolve_predicted_target=0;
+reg [15:0] resolve_branch_type=0; reg resolve_hold=0;
 wire [3:0] decoded_predicted_taken, branch_kill_mask; wire [127:0] decoded_predicted_target;
-wire branch_mispredict; wire [31:0] branch_mispredict_target;
+wire branch_mispredict, fetch_predicted_redirect; wire [31:0] branch_mispredict_target;
+wire [1:0] branch_mispredict_lane;
 
-central_processing_unit #(
+// front_end = o antigo central_processing_unit "somente front-end".
+front_end #(
     .IMEM_WORDS(16),
     .IMEM_FILE("inputs/execution_program.hex")
 ) front_end (.*);

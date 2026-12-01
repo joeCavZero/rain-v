@@ -2,14 +2,19 @@
 
 Parte originalmente atribuida a Benjamin (assumida por Joao Cavalcante).
 Modulos: `branch_predictor.v`, `branch_target_buffer.v`, `branch_recovery.v`,
-`branch_control.v`, integrados em `central_processing_unit.v`.
+`branch_control.v`, integrados no `front_end.v` e na CPU completa
+(`central_processing_unit.v`, ver `docs/CPU_INTEGRATION.md`).
+
+> Revisao 2: a CPU completa resolve desvios em EX (um ciclo apos a
+> emissao), o front-end tem fetch continuo (fila de instrucoes) e as
+> pendencias 1-4 da secao 12 original foram resolvidas.
 
 Convencoes (iguais ao resto do projeto): vetores por lane/slot com o slot 0
 nos bits menos significativos (`[i*32 +: 32]`, `[i*4 +: 4]`, `[i*2 +: 2]`);
 slot/lane 0 = instrucao mais antiga, 3 = mais jovem. `branch_type` do
 decoder: 0 nenhum, 1 BEQ, 2 BNE, 3 BLT, 4 BGE, 5 BLTU, 6 BGEU, 7 JAL, 8 JALR.
 
-## 1. Arquitetura real encontrada (antes desta entrega)
+## 1. Arquitetura encontrada na primeira entrega (historico)
 
 | Ponto | Como funciona no repositorio |
 | --- | --- |
@@ -91,8 +96,8 @@ treino), `BP_ENTRIES`, `BTB_ENTRIES`.
 | --- | --- | --- | --- |
 | `fetch_pc` | 32 | in | PC do slot 0 do grupo buscado (`pc`). Combinacional. |
 | `fetch_valid` | 4 | in | slots existentes na ROM. |
-| `buffer_empty` | 1 | in | `pipeline_registers.empty`. |
-| `stall` | 1 | in | front-end retido (`pipeline_control.stall_out`). |
+| `fetch_ready` | 1 | in | o destino do grupo (fila) aceita 4 slots (era `buffer_empty`). |
+| `stall` | 1 | in | segura o fetch (PC parado). O `front_end` liga 0: o fetch so para por fila cheia ou redirect. |
 | `external_redirect`, `external_redirect_target` | 1, 32 | in | redirect externo/legado (porta `redirect` da CPU). |
 | `fetch_valid_out` | 4 | out | `valid_in` do buffer: `fetch_valid` sem os slots apos o primeiro previsto tomado. |
 | `fetch_predicted_taken` | 4 | out | one-hot do slot que encerra o grupo (0 = nenhum). |
@@ -105,6 +110,7 @@ treino), `BP_ENTRIES`, `BTB_ENTRIES`.
 | `resolve_valid` | 4 | in | lane `i` executou neste ciclo (`issue_valid`). |
 | `resolve_taken` | 4 | in | lane `i` realmente desviou (`branch_unit`: valid && taken; 0 para nao-desvio). |
 | `resolve_target` | 128 | in | alvo real da lane `i` (vale se `resolve_taken[i]`). |
+| `resolve_hold` | 1 | in | o grupo resolvido continua retido e sera reapresentado: nao treina (salvo mispredict). CPU completa: 0. Backend combinacional: = stall. |
 | `mispredict`, `mispredict_target`, `mispredict_lane` | 1, 32, 2 | out | redirect corretivo deste ciclo. |
 | `direction_error`, `target_error` | 1, 1 | out | tipo do erro vencedor (so com `mispredict`). |
 | `kill_mask` | 4 | out | lanes do grupo emitido a anular (nao escrevem RF nem memoria). |
@@ -127,11 +133,11 @@ previsto tomado importa; desvios anteriores a ele estao previstos NT.
 3. `mispredict`: PC <- `mispredict_target`, flush do buffer. **Vale mesmo
    com `stall = 1`** (redirect corretivo vence o stall; o
    `pipeline_control` tambem silencia o stall quando recebe esse redirect).
-4. `stall`: nada e buscado, PC parado, buffer retido.
+4. `stall`: nada e buscado, PC parado.
 5. fetch com previsao tomada: PC <- alvo previsto.
 6. fetch sequencial: PC <- PC + 16.
 
-`fetch_enable = buffer_empty && !stall && !buffer_flush`.
+`fetch_enable = fetch_ready && !stall && !buffer_flush`.
 
 ### 5.4 Treino (momento e politica)
 
@@ -139,14 +145,15 @@ Na borda de subida do ciclo em que a lane foi resolvida:
 
 ```
 aceita = resolve_valid & exec_slot_valid & commit_mask
-         & !external_redirect & (!stall | mispredict)
+         & !external_redirect & (!resolve_hold | mispredict)
 preditor <- aceita & condicional,                  resultado real
 BTB      <- aceita & (cond | JAL | JALR) & tomado,  alvo real e kind
 ```
 
 - Lanes do caminho errado (`kill_mask`) nao treinam.
-- Com stall e sem mispredict, o grupo fica no buffer e sera resolvido de
-  novo: nao treina agora, para nao contar o mesmo desvio duas vezes.
+- Com `resolve_hold` e sem mispredict, o grupo fica retido e sera
+  resolvido de novo: nao treina agora, para nao contar o mesmo desvio
+  duas vezes. Na CPU completa EX nunca para (`resolve_hold = 0`).
 - Desvio NT nao remove a entrada do BTB (o contador decide a direcao).
 - Ate 4 atualizacoes por ciclo em cada tabela, sem perda (secoes 2 e 3).
 
@@ -161,46 +168,26 @@ BTB      <- aceita & (cond | JAL | JALR) & tomado,  alvo real e kind
 Em miss no BTB qualquer desvio e previsto NT; se for tomado, a recuperacao
 corrige e o BTB aprende.
 
-## 6. Integracao em `central_processing_unit.v`
+## 6. Integracao (`front_end.v` e CPU completa)
 
-Alteracao aditiva; portas antigas e comportamento antigo preservados.
-
-- Novos parametros: `BRANCH_PREDICTION` (padrao 1), `BP_ENTRIES` (64),
-  `BTB_ENTRIES` (16).
-- Novas portas:
-  - entradas `resolve_valid[3:0]`, `resolve_taken[3:0]`, `resolve_target[127:0]`;
-  - saidas `decoded_predicted_taken[3:0]`, `decoded_predicted_target[127:0]`,
-    `branch_mispredict`, `branch_mispredict_target[31:0]`, `branch_kill_mask[3:0]`.
-- `valid_in` do buffer agora e `fetch_valid_out` (grupo cortado no
-  primeiro desvio previsto tomado).
-- Metadados por slot: um segundo `pipeline_registers` (`prediction_buffer`)
-  com o mesmo `load/consume/flush/stall` do buffer de instrucoes guarda
-  `predicted_taken` e `predicted_target`, entao eles ficam alinhados slot a
-  slot mesmo com consumo parcial. Nenhuma alteracao em `pipeline_registers.v`.
-- `program_counter` recebe `pc_load/pc_load_value` (redirect externo,
-  mispredict ou alvo previsto); nenhuma alteracao em `program_counter.v`.
-- `redirect/redirect_target` continuam sendo um redirect externo forcado.
-  **Compatibilidade:** com `resolve_* = 0` as tabelas nunca treinam, nada
-  e previsto tomado e o front-end se comporta exatamente como antes.
-
-### Como ligar o backend (feito em `tests/branch_prediction_integration_tb.v`)
-
-```
-cpu.resolve_valid  = issue_unit.issue_valid
-cpu.resolve_taken  = valid && taken de cada lane (execution_unit.lane_redirect)
-cpu.resolve_target = alvo de cada lane         (execution_unit.lane_targets)
-cpu.redirect       = 0 (ou um redirect externo real, p.ex. trap)
-cpu.issue_count    = issue_unit.issue_count
-cpu.stall          = pipeline_control.stall_out
-pipeline_control.redirect        = cpu.branch_mispredict
-pipeline_control.redirect_target = cpu.branch_mispredict_target
-lane efetiva (memoria, write back, push do pipeline_control)
-                   = execution_unit.lane_valid & ~cpu.branch_kill_mask
-```
-
-Nao ligar `execution_unit.redirect` na porta `redirect` da CPU quando a
-predicao estiver ativa: isso descartaria tambem os desvios tomados
-previstos corretamente.
+- `front_end` = PC + ROM + `branch_control` + `instruction_queue` + 4
+  decoders. Cada entrada da fila guarda `{alvo previsto, previsto tomado,
+  PC, instrucao}`: metadados nunca se desalinham da instrucao, mesmo com
+  consumo parcial e janelas que atravessam grupos de fetch.
+- O fetch empurra o grupo (cortado no primeiro previsto tomado) sempre que
+  a fila tem >= 4 entradas livres; o PC segue o alvo previsto via
+  `program_counter.redirect`.
+- Resolucao: portas `resolve_valid/pc/branch_type/predicted_taken/
+  predicted_target/taken/target/hold`. Na CPU completa vem do registrador
+  ID/EX e de `execution_unit.lane_taken/lane_target` (sem referencias
+  hierarquicas); a previsao viaja da fila para o ID/EX junto da instrucao.
+- Mispredict: flush da fila, ID/EX vira bolha, PC <- correto,
+  `branch_kill_mask` anula as lanes mais jovens do grupo em EX. A CPU usa
+  `issue_valid & ~kill_mask` como lanes efetivas, **nao**
+  `execution_unit.lane_valid` (que anula tudo apos um desvio *tomado*,
+  errado quando o fetch ja seguiu o alvo previsto).
+- `redirect/redirect_target` do `front_end`: redirect externo forcado
+  (a CPU liga 0). Com `resolve_valid = 0` nada e treinado nem previsto.
 
 ## 7. Tratamento dos 4 slots e da ordem
 
@@ -285,47 +272,23 @@ instancia). O fluxo fisico completo nao foi executado.
 
 ## 12. Limitacoes conhecidas e pendencias
 
-1. **Sem ganho de ciclos na microarquitetura atual.** O front-end so busca
-   quando o buffer esta vazio e o backend resolve desvios no mesmo ciclo
-   da emissao; com isso um desvio tomado custa o mesmo com ou sem
-   predicao (no teste: 101 ciclos nos dois casos; 16 x 26
-   redirecionamentos). A predicao passa a render quando houver fetch
-   antecipado (recarregar o buffer na mesma borda em que ele esvazia) ou
-   backend com estagios entre emissao e resolucao. Nao foi alterado aqui
-   porque muda o protocolo de `pipeline_registers` dos outros integrantes.
-2. **Backend com resolucao atrasada.** O contrato supoe que a lane
-   resolvida ainda e o slot `i` do buffer (resolucao no ciclo da emissao,
-   `INFLIGHT_STAGES=0`). Se o desvio passar a ser resolvido estagios
-   depois, `predicted_taken/target` e `pc` precisam viajar com a
-   instrucao no pipeline (e a recuperacao deve anular tambem os estagios
-   mais jovens ja ocupados); o `branch_recovery` ja e independente do
-   buffer e pode ser reaproveitado.
-3. **`execution_unit` nao exporta resultado por lane.** O teste de
-   integracao le `lane_redirect`/`lane_targets` por referencia hierarquica.
-   Pendente: adicionar portas `lane_taken[3:0]`/`lane_targets[127:0]` no
-   `execution_unit` (exige ajustar `execution_unit_tb`, que usa `.*`).
-4. **Nao existe top com backend em `src/`.** A integracao completa existe
-   somente no testbench; quando o top for criado, seguir a secao 6.
-5. **Sem pilha de enderecos de retorno (RAS).** Retornos de funcao (JALR)
+Resolvidas na revisao 2 (ver `docs/CPU_INTEGRATION.md`): ganho de ciclos
+(fetch continuo; `loop`: 650 -> 271 ciclos), resolucao tardia em EX com
+metadados no pipeline, saidas por lane no `execution_unit`, top completo
+em `src/`.
+
+1. **Sem pilha de enderecos de retorno (RAS).** Retornos de funcao (JALR)
    usam o ultimo alvo do BTB; chamadas de sites diferentes geram erro de
    destino.
-6. **BTB de mapeamento direto pequeno.** Desvios a `16*4` bytes de
-   distancia colidem (no programa de teste, `0x4C` e `0x8C`); aumentar
-   `BTB_ENTRIES` reduz conflitos ao custo de area.
-7. **Preditor sem historico** (bimodal puro, sem tag): padroes
-   alternantes erram sempre.
-8. `branch_kill_mask` e redundante com o corte do grupo no fetch e com o
-   `lane_valid` do `execution_unit` no backend atual; foi mantido para que
-   a anulacao nao dependa desses dois mecanismos.
-9. Fora do escopo, encontrado na validacao: `scripts/test_dielson.sh`
-   referencia `tests/dielson_backend_1stage_integration_tb.v`, que nao
-   existe no repositorio (falha pre-existente).
+2. **BTB de mapeamento direto pequeno.** Desvios a `16*4` bytes de
+   distancia colidem; aumentar `BTB_ENTRIES` reduz conflitos ao custo de
+   area.
+3. **Preditor sem historico** (bimodal puro, sem tag): padroes
+   alternantes erram sempre (programa `alternating`).
+4. `branch_kill_mask` e o unico mecanismo de anulacao das lanes mais
+   jovens na CPU; o corte do grupo no fetch evita que elas existam no caso
+   "previsto tomado", mas a CPU nao depende disso.
 
 ## 13. Arquivos alterados fora dos modulos novos
 
-| Arquivo | Motivo |
-| --- | --- |
-| `src/central_processing_unit.v` | integracao (secao 6), aditiva. |
-| `tests/central_processing_unit_tb.v`, `tests/execution_integration_tb.v` | usam `.*`; receberam so a declaracao das novas portas (entradas em 0). Nenhuma verificacao foi alterada. |
-| `scripts/test_execution.sh` | lista explicita de fontes do `execution_integration` passou a incluir os 4 modulos novos. |
-| `librelane/config.json` | 4 arquivos novos em `VERILOG_FILES`. |
+Ver a tabela "Alteracoes de interface" em `docs/CPU_INTEGRATION.md`.

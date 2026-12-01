@@ -1,19 +1,34 @@
 {
     "DESIGN_NAME": "central_processing_unit",
-
     "VERILOG_FILES": [
         "dir::../src/central_processing_unit.v",
+        "dir::../src/front_end.v",
+        "dir::../src/instruction_queue.v",
         "dir::../src/program_counter.v",
         "dir::../src/instruction_fetch.v",
         "dir::../src/instruction_decoder.v",
         "dir::../src/immediate_generator.v",
-        "dir::../src/pipeline_registers.v",
         "dir::../src/branch_control.v",
         "dir::../src/branch_predictor.v",
         "dir::../src/branch_target_buffer.v",
-        "dir::../src/branch_recovery.v"
+        "dir::../src/branch_recovery.v",
+        "dir::../src/dependency_checker.v",
+        "dir::../src/hazard_detection_unit.v",
+        "dir::../src/forwarding_unit.v",
+        "dir::../src/issue_unit.v",
+        "dir::../src/pipeline_control.v",
+        "dir::../src/register_bank.v",
+        "dir::../src/arithmetic_logic_unit.v",
+        "dir::../src/operand_selection.v",
+        "dir::../src/branch_unit.v",
+        "dir::../src/execution_lane.v",
+        "dir::../src/execution_unit.v",
+        "dir::../src/load_store_unit.v",
+        "dir::../src/memory_arbiter.v",
+        "dir::../src/memory_4wide.v",
+        "dir::../src/memory_subsystem_4wide.v",
+        "dir::../src/writeback_unit.v"
     ],
-
     "CLOCK_PORT": "clk",
     "CLOCK_PERIOD": 10
 }
