@@ -1,0 +1,212 @@
+# EP 01 — RAIN-V: quatro instruções por ciclo
+
+> Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
+> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+
+## A. Objetivo didático
+
+Ao final, o espectador consegue:
+
+1. Dizer que o RAIN-V é uma CPU **RISC-V (RV32I)** **superescalar 4-wide
+   in-order**: até 4 instruções por ciclo em cada estágio, sempre em ordem.
+2. Nomear os estágios **Fetch → Fila → Decode/Issue → Execute →
+   Memory/Writeback** e a função de cada um em uma frase.
+3. Explicar que "superescalar" **não** significa "fora de ordem": quando uma
+   instrução precisa esperar, as seguintes também esperam.
+4. Entender IPC como "instruções concluídas por ciclo" e que ele depende do
+   programa.
+
+## B. Pré-requisitos
+
+- Instrução assembly, registrador, ciclo de clock.
+- Nenhum episódio anterior.
+
+## C. Conceitos técnicos
+
+Processador escalar × superescalar; pipeline; lanes; ordem de programa
+(in-order); aposentadoria; IPC. Verilog: apenas a ideia de que cada bloco
+do diagrama é um módulo (`central_processing_unit` instancia os demais).
+
+## D. Referências ao RTL
+
+| Arquivo / módulo | Linhas | Sinais | Comportamento usado |
+| --- | --- | --- | --- |
+| `src/central_processing_unit.v` | 1–26 | — | descrição dos estágios e da política in-order |
+| `src/central_processing_unit.v` | 293–294 | `retire_valid`, `retire_pc`, `mem_valid` | aposentadoria = saída de MEM/WB |
+| `src/front_end.v` | 82, 141–153 | `advance_words(3'd4)`, `DECODE` | 4 por ciclo no fetch e 4 decoders |
+| `src/execution_unit.v` | 47–65 | `LANE[0..3]` | 4 lanes idênticas |
+| `src/issue_unit.v` | 24–31 | `consumed` | emissão em prefixo (in-order) |
+| `tests/central_processing_unit_tb.v` | 31 | `at(3, 4'b1111, ...)` | 4 aposentadorias no ciclo 3 |
+
+## E. Storyboard cronometrado
+
+### Cena 1 — Abertura (00:00–00:04, 4 s)
+- **Objetivo:** identidade da série.
+- **Visual:** `SeriesIntro`: três gotas ciano caem e formam o "V"; título.
+- **Movimento/transições:** padrão da série ([visual-style.md §8](../visual-style.md#8-abertura-e-encerramento-padrão)).
+- **Texto na tela (exato):**
+  > "RAIN-V"
+  > "EP 01 · Quatro instruções por ciclo"
+- **Verilog:** nenhum.
+- **Sinais/valores:** nenhum.
+- **Relação com o RTL:** —
+- **Notas Manim:** componente `SeriesIntro(1, "Quatro instruções por ciclo")`.
+
+### Cena 2 — Uma instrução por vez (00:04–00:14, 10 s)
+- **Objetivo:** estabelecer o limite de uma CPU escalar.
+- **Visual:** à esquerda, lista assembly com 4 linhas (`addi x1, x0, 1` …
+  `addi x4, x0, 4`). À direita, um único bloco "CPU" com uma faixa. Tokens
+  entram um por vez; um contador "ciclo" avança 1, 2, 3, 4.
+- **Movimento/transições:** cada token atravessa o bloco em 1,5 s; o
+  contador tica a cada token.
+- **Texto na tela (exato):**
+  > "Uma CPU escalar conclui no máximo 1 instrução por ciclo."
+- **Verilog:** nenhum.
+- **Sinais/valores:** instruções de 0x00–0x0C de T1.
+- **Relação com o RTL:** contraste conceitual (o RAIN-V não é escalar).
+- **Notas Manim:** `InstrToken` em modo curto (`addi x1`); fundo `BG`.
+
+### Cena 3 — Quatro lanes (00:14–00:26, 12 s)
+- **Objetivo:** apresentar o paralelismo 4-wide e a noção de lane.
+- **Visual:** o bloco "CPU" se divide em 4 faixas rotuladas L0–L3 (de cima
+  para baixo). Os mesmos 4 tokens se reposicionam, um por faixa, e
+  atravessam **juntos**; o contador avança só 1 ciclo.
+- **Movimento/transições:** `Transform` do bloco único em `LaneStack(4)`;
+  tokens deslizam juntos em 1,5 s.
+- **Texto na tela (exato):**
+  > "O RAIN-V é superescalar 4-wide: até 4 instruções por ciclo, lado a lado."
+  > "L0 é sempre a mais antiga."
+- **Verilog:** nenhum.
+- **Sinais/valores:** L0 = `addi x1`, L1 = `addi x2`, L2 = `addi x3`, L3 = `addi x4`.
+- **Relação com o RTL:** convenção de lanes (lane 0 = mais antiga) em todo o RTL.
+- **Notas Manim:** a segunda legenda entra 5 s depois da primeira.
+
+### Cena 4 — O pipeline (00:26–00:44, 18 s)
+- **Objetivo:** apresentar os estágios e suas cores (mapa persistente da série).
+- **Visual:** construção da esquerda para a direita de 5 `StageBlock`s, cada
+  um com 4 lanes finas: **Fetch** (ciano) → **Fila** (azul) →
+  **Decode/Issue** (violeta) → **Execute** (laranja) → **Memory/Writeback**
+  (verde). Sob cada bloco, uma legenda curta aparece quando o bloco acende.
+- **Movimento/transições:** cada bloco entra com `FadeIn` + escala em 0,5 s,
+  intervalo de ~3 s entre blocos; ao final o conjunto encolhe para virar o
+  `PipelineMiniMap` no canto superior esquerdo (1 s).
+- **Texto na tela (exato):** (uma legenda por bloco, sob o bloco)
+  > Fetch: "busca 4 instruções"
+  > Fila: "guarda até 8"
+  > Decode/Issue: "decodifica e decide quem pode ir"
+  > Execute: "calcula e resolve desvios"
+  > Memory/Writeback: "acessa memória e grava registradores"
+- **Verilog:** nenhum (código só a partir da cena 5).
+- **Sinais/valores:** nenhum.
+- **Relação com o RTL:** `front_end` (Fetch + fila + decoders),
+  bloco ID/IS de `central_processing_unit.v`, `execution_unit`,
+  `memory_subsystem_4wide` + `writeback_unit`.
+- **Notas Manim:** este é o diagrama-base reutilizado em todos os episódios;
+  posições definidas em `rainv.components.series`.
+
+### Cena 5 — Quatro aposentadorias no mesmo ciclo (00:44–01:02, 18 s)
+- **Objetivo:** mostrar o grupo independente atravessando o pipeline e
+  concluindo junto.
+- **Visual:** diagrama da cena 4 em tamanho cheio + `ClockIndicator`. Os 4
+  tokens `addi` percorrem: ciclo 0 Fetch → ciclo 1 Decode/Issue → ciclo 2
+  Execute (cada token mostra o resultado 1, 2, 3, 4) → ciclo 3
+  Memory/Writeback. No ciclo 3, um `RegisterFile` reduzido (x1–x4) recebe
+  1, 2, 3, 4 simultaneamente e um `BitMask` `retire_valid = 1111` acende.
+  Na faixa inferior direita, `VerilogPanel` com 2 linhas.
+- **Movimento/transições:** ~3,5 s por ciclo; tique do relógio a cada
+  borda; no ciclo 3, as 4 células do banco piscam em verde juntas.
+- **Texto na tela (exato):**
+  > "Ciclo 3: as quatro instruções terminam juntas."
+  > "Terminar = aposentar: o resultado vira estado da CPU."
+- **Verilog:** `central_processing_unit.v:293-294`
+  ```verilog
+  assign retire_valid = mem_valid;
+  assign retire_pc = mem_pc;
+  ```
+- **Sinais/valores:** T1 ciclos 0–3; `retire_valid = 1111`,
+  `retire_pc = {0x0C, 0x08, 0x04, 0x00}`; x1=1, x2=2, x3=3, x4=4.
+- **Relação com o RTL:** cronograma verificado em
+  `tests/central_processing_unit_tb.v`, linha 31.
+- **Notas Manim:** no RTL, a janela de Decode/Issue **é** a cabeça da fila:
+  os tokens entram na Fila na borda que encerra o ciclo 0 e, no ciclo 1,
+  são decodificados ali mesmo. Mostrar o token entrando na Fila e, no
+  ciclo 1, o contorno da janela envolvendo-o enquanto Decode/Issue acende.
+
+### Cena 6 — Em ordem, sempre (01:02–01:14, 12 s)
+- **Objetivo:** diferenciar superescalar in-order de out-of-order.
+- **Visual:** bloco Decode/Issue em destaque com a janela do ciclo 2 de T1:
+  L0 `add x5,x1,x2`, L1 `add x6,x5,x3`, L2 `add x7,x6,x4`, L3 `beq x0,x0`.
+  Seta de dependência L0→L1 (x5). L0 sai para Execute; L1 recebe cadeado
+  vermelho; L2 e L3 ficam esmaecidas com o rótulo "esperam".
+- **Movimento/transições:** seta de dependência desenhada (0,8 s); L0 sai
+  (0,6 s); cadeado aparece com tremor (0,6 s).
+- **Texto na tela (exato):**
+  > "Se uma instrução precisa esperar, as seguintes esperam também."
+  > "Sem ultrapassagens: isso é execução em ordem (in-order)."
+- **Verilog:** nenhum (detalhado no EP03).
+- **Sinais/valores:** `issue_valid = 0001` (mostrar só como "1 de 4 sai").
+- **Relação com o RTL:** `issue_unit.v` 24–31 (cadeia `consumed`).
+- **Notas Manim:** usar `BitMask` apenas no EP03; aqui só ícones.
+
+### Cena 7 — IPC depende do programa (01:14–01:25, 11 s)
+- **Objetivo:** introduzir IPC com números de origem identificada.
+- **Visual:** duas barras horizontais: `independent` 3,73 e `raw_chain`
+  0,99, com eixo de 0 a 4 e linha tracejada em 4 ("máximo teórico"). Nota
+  de rodapé com a origem.
+- **Movimento/transições:** barras crescem em 1 s cada.
+- **Texto na tela (exato):**
+  > "IPC = instruções concluídas por ciclo. O máximo do RAIN-V é 4."
+  > "Instruções independentes: 3,73 · Cadeia de dependências: 0,99"
+  > Rodapé (26 px): "Simulação RTL dos programas de teste do repositório (scripts/benchmark_cpu.sh)."
+- **Verilog:** nenhum.
+- **Sinais/valores:** independent: 194 instr. / 52 ciclos; raw_chain: 131
+  instr. / 132 ciclos (T4).
+- **Relação com o RTL:** contadores `perf_retired`, `perf_cycles`.
+- **Notas Manim:** números com vírgula decimal (pt-BR).
+
+### Cena 8 — Encerramento (01:25–01:30, 5 s)
+- **Objetivo:** fechar e apontar o próximo episódio.
+- **Visual:** `SeriesOutro`; mini-mapa com todos os estágios acesos.
+- **Texto na tela (exato):**
+  > "4 lanes · 4 estágios · sempre em ordem"
+  > "Próximo: Fetch — buscar 4 e prever o caminho"
+- **Verilog:** nenhum.
+- **Sinais/valores:** nenhum.
+- **Relação com o RTL:** —
+- **Notas Manim:** `SeriesOutro`.
+
+Soma: 4 + 10 + 12 + 18 + 18 + 12 + 11 + 5 = **90 s**.
+
+## F. Exemplo de execução
+
+T1 (programa canônico), ciclos 0–3 — [reference-traces.md §1.1](../reference-traces.md#11-tabela-ciclo-a-ciclo):
+
+| Ciclo | Fetch | Decode/Issue | Execute | Memory/Writeback |
+| --- | --- | --- | --- | --- |
+| 0 | 0x00–0x0C | — | — | — |
+| 1 | 0x10–0x1C | 0x00–0x0C, `issue_valid = 1111` | — | — |
+| 2 | 0x20–0x2C | 0x10 … | 0x00–0x0C → 1, 2, 3, 4 | — |
+| 3 | parado (menos de 4 vagas na fila) | 0x14 … | 0x10 | 0x00–0x0C, `retire_valid = 1111` |
+
+Estado após o ciclo 3: x1=1, x2=2, x3=3, x4=4.
+
+## G. Critérios de validação
+
+- [ ] As 4 instruções da cena 5 aposentam no **ciclo 3** (não 4, não 5) —
+      `tests/central_processing_unit_tb.v:31`.
+- [ ] Os estágios são exatamente 4 + fila; MEM e WB aparecem como **um**
+      bloco ([pipeline.md §2](../../architecture/pipeline.md#2-estágios-e-fronteiras)).
+- [ ] Nenhuma menção a out-of-order como característica do RAIN-V.
+- [ ] Na cena 6, somente L0 sai — `issue_valid = 0001` no ciclo 2 de T1.
+- [ ] IPCs = 3,73 e 0,99, com o rodapé de origem.
+- [ ] L0 em cima em todos os quadros.
+
+## H. Notas de produção
+
+- **Cria:** `SeriesIntro`, `SeriesOutro`, `PipelineMiniMap`, `StageBlock`,
+  `LaneStack`, `InstrToken`, `RegisterFile` (versão mínima),
+  `ClockIndicator`, `VerilogPanel` (versão mínima).
+- **Reutilizado por:** todos os episódios (diagrama da cena 4 é a base
+  visual da série).
+- **Risco:** cena 4 com 5 legendas — garantir que só a legenda do bloco
+  recém-aceso esteja em opacidade total.
