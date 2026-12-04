@@ -1,6 +1,6 @@
 # EP 05 — Hazards e Forwarding
 
-> Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
+> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Sem narração
 > Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático

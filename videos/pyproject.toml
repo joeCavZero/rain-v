@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rainv-videos"
+version = "0.1.0"
+description = "Infraestrutura Python/Manim da série audiovisual RAIN-V (componentes, tema, traços)."
+readme = "README.md"
+# Ambiente verificado: CPython 3.12.3 (Ubuntu 24.04). Manim 0.22.1 exige >= 3.11.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Manim Community Edition — NÃO confundir com ManimGL/manimlib (3b1b).
+    "manim==0.22.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"

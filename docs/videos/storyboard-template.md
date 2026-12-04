@@ -8,7 +8,7 @@ procedimento de [technical-validation.md](technical-validation.md).
 ```markdown
 # EP NN — <Título>
 
-> Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
+> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Sem narração
 > Status: rascunho | revisado-técnico | aprovado | implementado | publicado
 
 ## A. Objetivo didático
@@ -75,3 +75,11 @@ Natureza das cenas: para cada cena, **traço** (Tn, ciclos x–y), **estado fina
    no momento do evento que ela descreve; no máximo 2 linhas visíveis ao
    mesmo tempo (a mais antiga sai quando entra a terceira). Rodapés de
    26 px não contam nesse limite.
+10. **Especificação visual (G3).** Antes da implementação, o episódio
+    ganha `episodes/NN-slug-visual.md` (modelo:
+    [01-overview-visual.md](episodes/01-overview-visual.md)): regiões,
+    geometria, tipografia, sequência com tempos absolutos, estados
+    inicial/final e critérios de aceitação por cena, usando as convenções
+    M1–M10 de [visual-style.md §7.1](visual-style.md#71-convenções-de-movimento-das-instruções-g3-todos-os-episódios).
+    Rótulos visíveis (nomes de blocos, contadores, eixos) também entram em
+    "Texto na tela", na linha "Rótulos:".

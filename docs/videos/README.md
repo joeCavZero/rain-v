@@ -1,8 +1,10 @@
 # Série audiovisual RAIN-V — documentação de produção
 
 Sete vídeos de **90 segundos**, sem narração, em **1920×1080**, produzidos
-com **Python + Manim** (implementação futura em `./videos`, na raiz). Esta
-pasta contém apenas a especificação.
+com **Python + Manim Community 0.22.1** em `./videos`, na raiz (hoje só a
+infraestrutura: ambiente, tema, traços e testes — ver
+[`videos/README.md`](../../videos/README.md)). Esta pasta contém a
+especificação.
 
 Público: estudantes de arquitetura de computadores e pessoas interessadas em
 Verilog e RISC-V. Pré-requisito geral: saber o que é um registrador, uma
@@ -53,7 +55,8 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 | --- | --- |
 | [visual-style.md](visual-style.md) | paleta, tipografia, componentes, layout, movimento |
 | [storyboard-template.md](storyboard-template.md) | modelo e regras dos roteiros |
-| [production-guide.md](production-guide.md) | arquitetura Python/Manim, pastas de `./videos`, render, verificação |
+| [production-guide.md](production-guide.md) | arquitetura Python/Manim, pastas de `./videos`, componentes, render, verificação |
+| [episodes/01-overview-visual.md](episodes/01-overview-visual.md) | especificação visual G3 do EP01 (modelo para os demais) |
 | [technical-validation.md](technical-validation.md) | fontes de verdade, afirmações proibidas, extração de traços, checklists |
 | [reference-traces.md](reference-traces.md) | valores ciclo a ciclo usados pelos roteiros |
 | [../agents/README.md](../agents/README.md) | fluxo entre agentes |
@@ -62,4 +65,5 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 
 | Episódio | Roteiro | Revisão técnica | Implementação |
 | --- | --- | --- | --- |
-| 01–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 formal pendente | não iniciada |
+| 01 | completo; status **`aprovado`** | G1 e G2 aprovados ([AUDIT_G1_G2.md](../AUDIT_G1_G2.md)); **G3 aprovado** ([AUDIT_G3_EP01.md](../AUDIT_G3_EP01.md), 2026-12-04), com [especificação visual](episodes/01-overview-visual.md) | autorizada; não iniciada (infraestrutura pronta em `./videos`) |
+| 02–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 pendente | não iniciada |

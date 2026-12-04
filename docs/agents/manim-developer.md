@@ -8,7 +8,8 @@ reutilizáveis.
 
 ## Informações de entrada
 
-- Roteiros com status `aprovado` (G3).
+- Roteiros com status `aprovado` (G3) e sua especificação visual
+  (`episodes/NN-slug-visual.md`; hoje só o EP01).
 - [production-guide.md](../videos/production-guide.md) (estrutura de
   `./videos`, componentes, convenções, render).
 - [visual-style.md](../videos/visual-style.md) (tokens de tema).
@@ -27,8 +28,10 @@ quando a etapa de implementação for autorizada).
 
 ## Responsabilidades
 
-1. Montar `videos/` conforme o guia; fixar a versão do Manim em `requirements.txt`.
-2. Implementar `rainv.theme` a partir de `visual-style.md` (nenhuma cor solta nos episódios).
+1. Usar a infraestrutura de `videos/` (G3): Manim 0.22.1 fixado em
+   `pyproject.toml`/`requirements.lock`; rodar `pytest` antes de começar.
+2. Usar `rainv.theme` (já derivado de `visual-style.md`; nenhuma cor solta
+   nos episódios) e seguir a especificação visual `episodes/NN-slug-visual.md`.
 3. Implementar componentes na ordem de [production-guide.md §10](../videos/production-guide.md#10-ordem-de-implementação-recomendada).
 4. Implementar cada cena como método `scene_NN_*` com comentário de rastreio ao roteiro.
 5. Copiar textos para `CAPTIONS` literalmente; ler valores do JSON.

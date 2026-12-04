@@ -40,8 +40,11 @@ contradizem o código (ver D3–D8).
 
 ## 3. Extração de traços
 
-O traço é produzido por um **testbench auxiliar fora de `tests/`** (futuro
-`videos/tools/trace_tb.v`), que instancia a CPU, carrega o programa,
+O traço é produzido por um **testbench auxiliar fora de `tests/`**
+([`videos/tools/trace_tb.v`](../../videos/tools/trace_tb.v), criado na
+revisão G3 a partir deste esqueleto, com saída "chave=valor" e mais sinais;
+[`videos/tools/extract_trace.py`](../../videos/tools/extract_trace.py) o
+executa e grava JSON), que instancia a CPU, carrega o programa,
 libera o reset e imprime sinais na borda de descida de cada ciclo. Não
 altera RTL nem testes existentes. Esqueleto validado nesta análise:
 
@@ -154,3 +157,4 @@ está errado (amostragem ou reset), não o RTL.
 | Tracer T2 (`hazards`) vs. `inputs/cpu/hazards.state.hex` | registradores finais idênticos |
 | Estado do preditor/BTB para o `blt` | conferido ciclo a ciclo (reference-traces §1.3) |
 | Auditoria G1/G2 (2026-12-04) | todos os testes repetidos; T1, T2 e preditor re-simulados com o RTL atual; esqueleto acima compilado e conferido contra o cronograma do testbench — ver [AUDIT_G1_G2.md](../AUDIT_G1_G2.md) |
+| Revisão G3 (2026-12-04) | `videos/tools/trace_tb.v` + `extract_trace.py --check-tb`: `retire_valid`/`retire_pc` idênticos ao testbench nos ciclos 0–18; `videos/data/t1_canonical.json` idêntico à tabela §1.1 de reference-traces (teste automático) — ver [AUDIT_G3_EP01.md](../AUDIT_G3_EP01.md) |

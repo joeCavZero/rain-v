@@ -12,8 +12,11 @@ Esta pasta contém três conjuntos de documentos:
 | [`videos/`](videos/README.md) | Especificação audiovisual da série de 7 vídeos (roteiros, storyboards, estilo, validação) | produção dos vídeos |
 | [`agents/`](agents/README.md) | Papéis, contratos e fluxo de trabalho dos agentes que produzem a série | agentes de IA e revisores |
 
-A implementação futura dos vídeos (Python + Manim) ficará em `./videos`, na
-raiz do repositório — **não** em `docs/videos/`, que contém só documentação.
+A implementação dos vídeos (Python + Manim Community 0.22.1) fica em
+[`./videos`](../videos/README.md), na raiz do repositório — **não** em
+`docs/videos/`, que contém só documentação. Hoje `./videos` tem a
+infraestrutura verificada (ambiente, tema, traços, testes); nenhuma cena
+foi implementada.
 
 ## Documentos de integração pré-existentes
 
@@ -32,6 +35,9 @@ complementam e apontam divergências quando existem.
 [`AUDIT_G1_G2.md`](AUDIT_G1_G2.md) — auditoria independente dos portões G1
 (fidelidade técnica ao RTL) e G2 (roteiros audiovisuais), com a lista de
 problemas encontrados, correções aplicadas e pendências.
+
+[`AUDIT_G3_EP01.md`](AUDIT_G3_EP01.md) — revisão visual G3 do EP01
+(**aprovado**) e preparação do ambiente Python/Manim em `./videos`.
 
 ## Mapa da documentação de arquitetura
 

@@ -1,3 +1,16 @@
 /target
 /ideas
 /librelane/runs
+
+# Vídeos (saída do Manim e renders finais)
+*.mp4
+/videos/media/
+/videos/renders/
+
+# Python (ambiente virtual e caches da infraestrutura de vídeos)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+/videos/build/
