@@ -116,7 +116,7 @@ ainda não escrito, então os valores independem disso.
 | 6 | 20 24 28 2C | x5 | 10000000 (fonte 7 = MEM/WB lane 0) | 1111 | 0001 | bolha | 1C: `lw` lê 0x55 → x5 |
 | 7 | 24 28 2C 30 | x6 (rs2 da lane 0) | fonte 3 (EX lane 0) | 1111 | 1111 | 20: `add` = 0xAA | — |
 
-`perf_stall_cycles` passa de 0 para 1 no ciclo 5. Estado final: x5 = 0x55,
+O stall do ciclo 5 é contado na borda que encerra o ciclo 5: `perf_stall_cycles` vale 0 durante o ciclo 5 e 1 a partir do ciclo 6. Estado final: x5 = 0x55,
 x6 = 0xAA, M[0x108] = 0xAA.
 
 ### 2.2 Store → load no mesmo grupo e load-use em cadeia (ciclos 21–27)

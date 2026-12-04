@@ -1,7 +1,7 @@
 # EP 06 — Memory e Writeback: o resultado vira estado
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -85,7 +85,8 @@ lane e por byte; escrita síncrona com byte enable.
   ```
 - **Sinais/valores:** estado final de referência do programa `memory` (T3).
 - **Relação com o RTL:** desalinhado → `misaligned`, sem escrita (`load_store_unit.v:51-53`).
-- **Notas Manim:** os 4 valores têm bit de sinal 0, então extensão de sinal e de zero dão o mesmo resultado aqui — a legenda explica a regra, sem afirmar que o exemplo mostra a diferença.
+- **Notas Manim:** cena de estado final (não é traço ciclo a ciclo): sem
+  `ClockIndicator`, e os 4 loads não devem sugerir ciclos consecutivos. Os 4 valores têm bit de sinal 0, então extensão de sinal e de zero dão o mesmo resultado aqui — a legenda explica a regra, sem afirmar que o exemplo mostra a diferença.
 
 ### Cena 4 — Store e load no mesmo ciclo (00:32–00:52, 20 s)
 - **Objetivo:** ordem de programa dentro do grupo (T2, ciclo 23).
@@ -202,6 +203,7 @@ Soma: 4 + 12 + 16 + 20 + 14 + 19 + 5 = **90 s**.
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 estrutural · 3 estado final T3 (sem `ClockIndicator`: os 4 loads não são mostrados como ciclos consecutivos) · 4 traço T2 c23 · 5 traço T1 c3 · 6 traço T1 c0–18 · 7 encerramento.
 - **Cria:** `DataMemory` (com vista de bytes), `LSU` (bloco simples), linha do tempo de aposentadoria.
 - **Reutiliza:** `RegisterFile`, `ForwardArrow`, `ClockIndicator`, `VerilogPanel`.
 - **Reutilizado por:** EP07 (linha do tempo de aposentadoria e painel de contadores).

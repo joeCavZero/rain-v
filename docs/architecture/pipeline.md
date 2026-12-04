@@ -54,7 +54,7 @@ always @(posedge clk) begin
 | Instrução independente: busca → aposentadoria | busca no ciclo *t*, emissão em *t+1*, EX em *t+2*, aposenta em *t+3* | `CPU_INTEGRATION.md` §1; programa canônico (ciclos 0→3) |
 | Resultado de ALU disponível para dependente | ciclo seguinte à emissão do produtor (forwarding de EX) | `raw_chain`: IPC 0,99 |
 | Load → uso | 1 ciclo de stall (dado só existe em MEM/WB) | `hazard_detection_unit` + `source_has_data`; programa `hazards`, ciclo 5 |
-| Desvio previsto errado | 3 ciclos de bolha (redirect em EX → fetch → fila → emissão) | `CPU_INTEGRATION.md` §1; programa canônico ciclos 5–7 |
+| Desvio previsto errado | a instrução correta chega a EX **3 ciclos depois** do desvio (redirect em EX no ciclo *c* → fetch em *c+1* → emissão em *c+2* → EX em *c+3*); EX fica vazio em *c+1* e *c+2* (2 ciclos de bolha), além das lanes mais jovens anuladas no próprio ciclo *c* | programa canônico: mispredicts nos ciclos 5, 9, 14 → alvo em EX nos ciclos 8, 12, 17. `CPU_INTEGRATION.md` §1 diz "3 ciclos de bolha" (divergência D13) |
 | Desvio tomado previsto certo | 0 ciclos de bolha | programa canônico ciclos 10–14 |
 
 ## 5. Convenção de ciclos (obrigatória nos vídeos)
@@ -97,7 +97,7 @@ Valores confirmados por simulação (traço completo em
 | RAW sem dado disponível / load-use | `issue_unit` emite o prefixo antes da lane bloqueada; se nada sai, `stall_request = 1` e a janela é retida | `issue_unit.v` 39; `front_end.v` 123 (`pop_count = 0`) |
 | Fila com < 4 entradas livres | fetch parado, PC não avança | `instruction_queue.v` 38; `branch_control.v` 192 |
 | Mispredict em EX | flush da fila, ID/EX ← bolha, `kill_mask` nas lanes mais jovens do grupo em EX, PC ← alvo correto | `branch_control.v` 191–196; `central_processing_unit.v` 217, 252 |
-| Prioridade por ciclo | reset > mispredict > stall da janela > fetch previsto tomado > fetch sequencial | `branch_control.v` (cabeçalho) |
+| Prioridade por ciclo | reset > mispredict > fetch previsto tomado > fetch sequencial. O cabeçalho de `branch_control.v` lista também "stall", mas na CPU a entrada `stall` do `branch_control` é ligada em 0 (`front_end.v:92`): o stall da janela só zera o `pop_count`; o fetch continua enquanto houver ≥ 4 vagas | `branch_control.v` 191–196; `front_end.v` 92, 123 |
 
 Depois da emissão **não existe stall**: o grupo percorre EX e MEM/WB em
 lockstep, um estágio por ciclo. Por isso a aposentadoria é automaticamente
@@ -110,8 +110,9 @@ desvio em EX).
   comparação com 8 fontes em voo, forwarding, issue) e recebe valores de EX
   e da RAM no mesmo ciclo — correto, mas um caminho crítico longo.
 - A fila só aceita um grupo quando tem 4 entradas livres (decisão de
-  simplicidade; às vezes atrasa o fetch em 1 ciclo, como nos ciclos 3–4
-  acima).
+  simplicidade): o fetch pode ficar parado com 1–3 vagas livres. No
+  programa canônico ele fica parado nos ciclos 3 e 4 (1 e 2 vagas); no
+  ciclo 5 o mispredict esvazia a fila.
 - `pipeline_control` é instanciado com `INFLIGHT_STAGES = 0`: na CPU só
   serve para `stall_out = stall_request && !redirect`. O rastreamento
   `inflight_*` não é usado (ID/EX e EX/MEM já carregam `rd` e dado).

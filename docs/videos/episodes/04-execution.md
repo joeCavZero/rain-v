@@ -1,7 +1,7 @@
 # EP 04 — Execute: quatro ALUs e a hora da verdade
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -220,6 +220,7 @@ T1 ([reference-traces.md §1.1](../reference-traces.md#11-tabela-ciclo-a-ciclo))
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 estrutural · 3 traço T1 c2 · 4 estrutural (tabela de tipos de resultado) · 5 traço T1 c5 · 6 traço T1 c5 · 7 traço T1 c5–8 + estado final · 8 encerramento.
 - **Cria:** `ALUShape`, `ExecutionLaneDiagram`, painel "previsto × real".
 - **Reutiliza:** `InstructionQueue.flush()`, `BitMask`, `InstrToken.kill()`, `PipelineDiagram` mínimo.
 - **Reutilizado por:** EP06 (endereço vindo de EX), EP07 (mispredicts do `blt` e do `jal`).

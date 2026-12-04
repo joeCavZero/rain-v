@@ -139,8 +139,14 @@ fetch diferentes, seguindo o laço sem bolha (verificado pelo testbench).
   (aliasing documentado e aceito). O BTB tem tag completa: sem falso hit.
 - A ROM 4-wide combinacional é didática; em FPGA/ASIC exigiria replicação
   ou banco de memória.
-- JALR para endereço não múltiplo de 4 não gera exceção; o fetch busca a
-  palavra alinhada.
+- JALR para endereço não múltiplo de 4 (bit 1 = 1) não gera exceção e
+  **não** é realinhado: com `pc[1:0] != 0` a ROM devolve `valid = 0000`
+  (`instruction_fetch.v:26`), nada entra na fila e o PC segue avançando
+  +16 sem nunca realinhar — a CPU deixa de aposentar instruções.
+  Verificado em simulação nesta auditoria (`addi x1,x0,0x22; jalr x0,0(x1)`:
+  `fetch_pc` = 0x22, 0x32, 0x42…, `perf_retired` parado). O
+  `CPU_INTEGRATION.md` §13.6 afirma o contrário (divergência D12 em
+  [rtl-reference.md](rtl-reference.md#4-divergências-entre-documentação-comentários-e-rtl)).
 
 ## Referências
 

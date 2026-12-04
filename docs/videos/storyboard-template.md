@@ -9,7 +9,7 @@ procedimento de [technical-validation.md](technical-validation.md).
 # EP NN — <Título>
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho | revisado-técnico | aprovado
+> Status: rascunho | revisado-técnico | aprovado | implementado | publicado
 
 ## A. Objetivo didático
 <O que o espectador deve saber explicar ao fim. 2–4 itens verificáveis.>
@@ -37,7 +37,7 @@ procedimento de [technical-validation.md](technical-validation.md).
 - **Relação com o RTL:**
 - **Notas Manim:**
 
-(Soma das durações = 90 s ± 3 s.)
+(Soma das durações = **90 s exatos**, cenas contíguas.)
 
 ## F. Exemplo de execução
 <Programa, ciclos, valores esperados, fonte do traço.>
@@ -46,7 +46,8 @@ procedimento de [technical-validation.md](technical-validation.md).
 <Lista checável: cada afirmação → evidência (arquivo:linha, traço, teste).>
 
 ## H. Notas de produção
-<Componentes reutilizados/criados; assets; riscos.>
+<Componentes reutilizados/criados; assets; riscos.
+Natureza das cenas: para cada cena, **traço** (Tn, ciclos x–y), **estado final**, **estrutural** (sem ciclos) ou **ilustrativa**.>
 ```
 
 ## Regras de preenchimento
@@ -66,3 +67,11 @@ procedimento de [technical-validation.md](technical-validation.md).
    [production-guide.md §3](production-guide.md#3-biblioteca-de-componentes-proposta).
 7. Informação não confirmada: marque **⚠ pendente de validação** e não a
    coloque em texto na tela até ser confirmada.
+8. **Natureza da cena** declarada em H. Toda cena **ilustrativa** exibe o
+   selo "ilustrativo" (26 px, `TEXT_DIM`); se mostrar passagem de tempo,
+   usa um contador genérico, nunca o `ClockIndicator` com números de ciclo
+   de um traço.
+9. **Várias linhas em "Texto na tela"** aparecem na ordem escrita, cada uma
+   no momento do evento que ela descreve; no máximo 2 linhas visíveis ao
+   mesmo tempo (a mais antiga sai quando entra a terceira). Rodapés de
+   26 px não contam nesse limite.

@@ -1,7 +1,7 @@
 # EP 03 — Decode e Issue: quem pode ir agora?
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -206,6 +206,7 @@ rd = 5, opcode = `0110011` (OP) → `add x5, x1, x2`.
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 traço T1 c2 (decodificação de 0x10) · 3 estrutural (sem valores) · 4 traço T1 c1 · 5 traço T1 c2 · 6 traço T1 c2 · 7 traço T1 c3–4 · 8 encerramento.
 - **Cria:** `RegisterFile` completo (8 portas), bloco `DependencyChecker` (pode ser um `StageBlock` pequeno), cadeia `consumed` (reutilizável no EP05).
 - **Reutiliza:** `InstructionQueue`, `BitMask`, `InstrToken`, `VerilogPanel`.
 - **Reutilizado por:** EP05 (cadeia `consumed` com `pending_block`), EP07.

@@ -62,4 +62,4 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 
 | Episódio | Roteiro | Revisão técnica | Implementação |
 | --- | --- | --- | --- |
-| 01–07 | rascunho completo (esta etapa) | pendente ([Technical Reviewer](../agents/technical-reviewer.md)) | não iniciada |
+| 01–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 formal pendente | não iniciada |

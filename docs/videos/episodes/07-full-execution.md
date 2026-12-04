@@ -1,7 +1,7 @@
 # EP 07 — Um programa completo, ciclo a ciclo
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -52,9 +52,11 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
 ### Cena 2 — O programa (00:04–00:14, 10 s)
 - **Objetivo:** apresentar o programa e o papel de cada trecho.
 - **Visual:** listagem de 14 linhas (PC + assembly) com faixas coloridas à
-  esquerda agrupando: 0x00–0x0C "independentes" (azul), 0x10–0x18 "cadeia
-  RAW" (violeta), 0x1C "desvio" (rosa), 0x20 "caminho errado" (cinza),
-  0x24–0x28 "preparação", 0x2C–0x30 "laço de 3 voltas" (rosa), 0x34 "halt".
+  esquerda agrupando: 0x00–0x0C "independentes", 0x10–0x18 "cadeia RAW",
+  0x1C "desvio" (`SIG_BRANCH`), 0x20 "caminho errado" (`SIG_KILL`),
+  0x24–0x28 "preparação", 0x2C–0x30 "laço de 3 voltas" (`SIG_BRANCH`),
+  0x34 "halt". Faixas sem cor semântica usam `TEXT_DIM`; não usar cores de
+  estágio para trechos de programa.
 - **Movimento/transições:** linhas entram em 3 s; faixas em 3 s; pausa 4 s.
 - **Texto na tela (exato):**
   > "14 instruções. Um teste do próprio repositório."
@@ -202,7 +204,7 @@ Memory/Writeback (aposenta), **✕** = anulada/descartada.
 
 Notas:
 - "F" marca o ciclo da busca; nas colunas entre F e I a instrução está na fila (só marcada "Q" quando já está na janela e não foi emitida).
-- Instâncias descartadas no fetch/janela sem emissão (ex.: 0x40, 0x44–0x50) não são mostradas.
+- Só o grupo descartado do ciclo 5 (0x28, 0x2C: emitidos no mesmo ciclo do mispredict) aparece, como exemplo. **Não** são mostradas: as instâncias emitidas e descartadas da mesma forma em outros mispredicts (0x40 no c9; 0x30 e 0x2C no c14; 0x44–0x50 no c17), as anuladas pelo `kill_mask` do halt (0x38–0x40 no c17) e as que estavam só na fila no flush. Todas entram em `perf_squashed = 18` (4 + 4 + 3 + 7).
 - E✗ = mispredict detectado nesta instrução; E✓ = desvio previsto corretamente.
 
 Contagem: 17 aposentadas (linhas numeradas), 19 ciclos, IPC = 0,89.
@@ -219,6 +221,7 @@ Contagem: 17 aposentadas (linhas numeradas), 19 ciclos, IPC = 0,89.
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 estrutural (listagem) · 3–6 traço T1 (c0–4, c5–8, c9–13, c14–18) · 7 contadores do traço/testbench T1 + dado T4 · 8 encerramento.
 - **Cria:** painel de contadores; `PipelineDiagram` em escala de 19 colunas (verificar legibilidade a 854×480 — usar abreviações de 2 letras nas células se necessário).
 - **Reutiliza:** praticamente tudo (EP01–EP06).
 - **Risco:** densidade. O diagrama completo só é mostrado inteiro na cena 7 por 2 s; nas cenas 3–6, só a janela de ~6 ciclos ao redor do cursor é exibida.

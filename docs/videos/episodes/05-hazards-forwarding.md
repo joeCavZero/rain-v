@@ -1,7 +1,7 @@
 # EP 05 — Hazards e Forwarding
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -154,7 +154,7 @@ primeira ocorrência); máscaras de bits.
   (rotulada **ilustrativa**). À direita, o número medido.
 - **Movimento/transições:** diagramas preenchem em paralelo (0,5 s/ciclo).
 - **Texto na tela (exato):**
-  > "Com forwarding, uma cadeia de dependências roda a 1 instrução por ciclo."
+  > "Com forwarding, cadeias de operações de ALU rodam a 1 por ciclo."
   > "raw_chain: 131 instruções em 132 ciclos"
   > Rodapé (26 px): "Simulação RTL (scripts/test_cpu.sh). Diagrama sem forwarding: ilustrativo."
 - **Verilog:** nenhum.
@@ -169,7 +169,7 @@ primeira ocorrência); máscaras de bits.
   | Situação | Solução | Custo |
   | --- | --- | --- |
   | produtor em Execute ou Mem/WB | forwarding | 0 ciclos |
-  | produtor no mesmo grupo | espera 1 ciclo + forwarding | ordem preservada |
+  | produtor no mesmo grupo | espera 1 ciclo + forwarding | 1 ciclo |
   | produtor é load em Execute | stall | 1 ciclo |
 
 - **Texto na tela (exato):** (o conteúdo da tabela acima)
@@ -194,7 +194,7 @@ fonte 5); calcula 6 no ciclo 4.
 
 | Ciclo | Decode/Issue | Execute | Memory/Writeback | Decisão |
 | --- | --- | --- | --- | --- |
-| 4 | `lw x5` | — | — | emite `lw` |
+| 4 | `lw x5` | 0x0C–0x18 (inclui `addi x5 = 7`, L3) | 0x04, 0x08 | emite `lw` |
 | 5 | `add x6,x5,x5` | `lw x5` (endereço 0x100) | `addi x5 = 7` (superada) | stall |
 | 6 | `add x6,x5,x5` | bolha | `lw x5` → 0x55 | emite `add` com 0x55 |
 | 7 | `sw x6, 0x108(x0)` … | `add x6` = 0xAA | — | emite com x6 encaminhado |
@@ -211,6 +211,7 @@ fonte 5); calcula 6 no ciclo 4.
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 traço T1 c2–5 · 3 traço T1 c3 · 4 **ilustrativa** (fontes 2 e 6 com x5; selo) · 5 traço T2 c5–6 · 6 dados T4 (`raw_chain`) + diagrama "sem forwarding" **ilustrativo** (selo) · 7 resumo · 8 encerramento.
 - **Cria:** `ForwardArrow`, `PipelineDiagram` (completo), ícone de stall.
 - **Reutiliza:** `RegisterFile`, `BitMask`, `InstrToken.stall_shake()`, `VerilogPanel`.
 - **Reutilizado por:** EP06 (forwarding do dado do load), EP07.

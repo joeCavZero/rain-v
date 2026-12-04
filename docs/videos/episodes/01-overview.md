@@ -1,7 +1,7 @@
 # EP 01 — RAIN-V: quatro instruções por ciclo
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -64,7 +64,9 @@ do diagrama é um módulo (`central_processing_unit` instancia os demais).
 - **Verilog:** nenhum.
 - **Sinais/valores:** instruções de 0x00–0x0C de T1.
 - **Relação com o RTL:** contraste conceitual (o RAIN-V não é escalar).
-- **Notas Manim:** `InstrToken` em modo curto (`addi x1`); fundo `BG`.
+- **Notas Manim:** `InstrToken` em modo curto (`addi x1`); fundo `BG`. Cena
+  ilustrativa: selo "ilustrativo" (26 px) e contador genérico, não o
+  `ClockIndicator` usado nas cenas de traço.
 
 ### Cena 3 — Quatro lanes (00:14–00:26, 12 s)
 - **Objetivo:** apresentar o paralelismo 4-wide e a noção de lane.
@@ -203,6 +205,7 @@ Estado após o ciclo 3: x1=1, x2=2, x3=3, x4=4.
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 **ilustrativa** (CPU escalar genérica; contador genérico, selo "ilustrativo") · 3 **ilustrativa** (4 lanes; selo) · 4 estrutural · 5 traço T1 c0–3 · 6 traço T1 c2 · 7 dados T4 (simulação RTL) · 8 encerramento.
 - **Cria:** `SeriesIntro`, `SeriesOutro`, `PipelineMiniMap`, `StageBlock`,
   `LaneStack`, `InstrToken`, `RegisterFile` (versão mínima),
   `ClockIndicator`, `VerilogPanel` (versão mínima).

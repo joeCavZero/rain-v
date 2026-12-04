@@ -55,9 +55,15 @@ Cada uma das 4 lanes tem sua própria ALU (inclusive multiplicador).
 // branch_unit.v, 32-33, 41-48, 53
 wire [31:0] target_base = is_jalr ? rs1_value : instruction_pc;
 wire [31:0] target_sum  = target_base + immediate;
-BEQ: taken = equal;      BNE:  taken = !equal;
-BLT: taken = less_signed;  ...  JAL: taken = 1'b1;  JALR: taken = 1'b1;
-assign target = is_jalr ? {target_sum[31:1], 1'b0} : target_sum;
+// ...
+            BEQ:     taken = equal;
+            BNE:     taken = !equal;
+            BLT:     taken = less_signed;
+            // ... (BGE, BLTU, BGEU)
+            JAL:     taken = 1'b1;
+            JALR:    taken = 1'b1;
+// ...
+assign target   = is_jalr ? {target_sum[31:1], 1'b0} : target_sum;
 ```
 
 `execution_unit` exporta `lane_taken[i]` e `lane_target[i]` **sem**
@@ -129,7 +135,8 @@ buscada de novo a partir de 0x24 no ciclo 6. `x8` nunca é escrito
 - Não há unidades funcionais especializadas nem latências variáveis: tudo
   completa em 1 ciclo, inclusive MUL (multiplicador combinacional por lane).
 - `target_misaligned` existe na `execution_unit` mas não é usado pela CPU:
-  alvo desalinhado não gera exceção.
+  alvo desalinhado não gera exceção — e um alvo com bit 1 = 1 trava o
+  fetch ([fetch.md §6](fetch.md#6-particularidades-e-limitações)).
 - `operand_selection` ainda tem o comentário "enquanto não houver
   forwarding": o forwarding acontece **antes** do registrador ID/EX, então
   aqui `rs*_fwd` é só repasse.

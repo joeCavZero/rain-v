@@ -75,18 +75,18 @@ métodos que **retornam** `Animation`s (o episódio decide quando tocar).
 | `LaneStack(n=4)` | faixas L0–L3 | `.slot(i)` | 01, 03, 04, 06, 07 |
 | `InstrToken(pc, asm, short)` | instrução | `.move_to_stage(stage)`, `.kill()`, `.stall_shake()` | todos |
 | `BitMask(name, bits)` | máscara de 4 bits (L3…L0) | `.set(bits)` com destaque dos bits que mudam | 03–07 |
-| `InstructionQueue(depth=8)` | fila circular | `.push(tokens)`, `.pop(n)`, `.flush()`, `.window()` | 02, 03, 07 |
+| `InstructionQueue(depth=8)` | fila circular | `.push(tokens)`, `.pop(n)`, `.flush()`, `.window()` | 02, 03, 04, 07 |
 | `RegisterFile(regs)` | banco (subconjunto) | `.write(r, v)`, `.read(r)` | 03, 05, 06 |
 | `ALUShape(op)` | ALU | `.compute(a, b, result)` | 04 |
 | `DataMemory(words)` | RAM | `.store(addr, value, mask)`, `.load(addr)` | 06 |
-| `CounterFSM()` | contador saturante 2 bits (4 estados) | `.transition(taken)` | 02 |
+| `CounterFSM()` | contador saturante 2 bits (4 estados) | `.transition(taken)` | 02, 07 |
 | `BTBTable(entries)` | BTB parcial | `.lookup(pc)`, `.insert(pc, target, kind)` | 02, 07 |
 | `Bus(start, end)` / `ValueTag(v)` | barramento e valor em trânsito | `.send(value)` | 03–06 |
 | `ControlSignal(name, color)` | linha de controle | `.pulse()` | 02, 04, 05 |
 | `ForwardArrow(src, dst, value)` | forwarding | `.draw()` (tracejado amarelo + pulso) | 05, 07 |
-| `VerilogPanel(file, lines, highlight)` | trecho de RTL | `.highlight(lines)`, `.focus(line)` | 02–06 |
+| `VerilogPanel(file, first, last, anchor, highlight=None)` | trecho de RTL | `.highlight(lines)`, `.focus(line)`; `anchor` = texto que **deve** existir no trecho (verificação), `highlight` = linhas destacadas (independente da âncora) | 01–07 |
 | `ClockIndicator()` / `CycleCounter()` | relógio e ciclo | `.tick()`, `.set(c)` | 02–07 |
-| `PipelineDiagram(rows, cycles)` | diagrama de pipeline | `.fill(row, cycle, stage)`, `.bubble()`, `.kill()` | 01, 05, 07 |
+| `PipelineDiagram(rows, cycles)` | diagrama de pipeline | `.fill(row, cycle, stage)`, `.bubble()`, `.kill()` | 04 (mínimo), 05, 07 |
 
 Regras:
 
@@ -106,13 +106,13 @@ Regras:
 | --- | --- | --- |
 | Arquivo de episódio | `epNN_slug.py` | `ep05_hazards_forwarding.py` |
 | Classe da cena principal | `EpNN<Slug>` | `Ep05HazardsForwarding` |
-| Sub-cena (método) | `scene_NN_<nome>()`, numeração igual ao roteiro | `scene_03_load_use()` |
+| Sub-cena (método) | `scene_NN_<nome>()`, numeração igual ao roteiro | `scene_05_load_use()` |
 | Componente | `PascalCase`, substantivo | `ForwardArrow` |
 | Traço | `tN_<programa>.json` | `t2_hazards.json` |
 | Render final | `rainv-epNN-<slug>-1080p60.mp4` | `rainv-ep05-hazards-forwarding-1080p60.mp4` |
 
 Cada método `scene_NN_*` começa com um comentário
-`# Roteiro: episodes/05-hazards-forwarding.md, Cena 3 (00:25–00:41)`.
+`# Roteiro: episodes/05-hazards-forwarding.md, Cena 5 (00:46–01:06)`.
 
 ## 5. Renderização
 

@@ -60,7 +60,13 @@ azul royal, ciano "gota" e grafite.
 
 Regra de acessibilidade: **nenhuma informação depende só da cor**. Cada cor
 semântica tem forma, ícone ou rótulo associado. Contraste mínimo de texto
-sobre `BG`: 4,5:1 (todas as cores acima passam).
+sobre `BG`: 4,5:1. Razões medidas (WCAG 2) sobre `#0B1020`: `TEXT` 16,1 ·
+`TEXT_DIM` 6,4 · `BRAND_CYAN` 9,4 · `ST_FETCH` 10,5 · `ST_QUEUE` 7,5 ·
+`ST_ISSUE` 7,0 · `ST_EXEC` 8,4 · `ST_MEMWB` 9,9 · `SIG_FORWARD` 12,4 ·
+`SIG_STALL` 6,8 · `SIG_BRANCH` 7,2 · **`BRAND_BLUE` 4,2** · **`SIG_KILL` 4,0**.
+`BRAND_BLUE` só em texto ≥ 48 px (títulos; limite 3:1 para texto grande);
+`SIG_KILL` só em preenchimentos, contornos e no "✕" — texto de token anulado
+usa `TEXT_DIM`.
 
 ## 3. Tipografia
 
@@ -82,6 +88,11 @@ sobre `BG`: 4,5:1 (todas as cores acima passam).
 - Números: PCs em hexadecimal com `0x` (`0x1C`); registradores `x5`;
   máscaras de 4 bits com a **lane 3 à esquerda** e rótulo "L3…L0" na
   primeira aparição de cada episódio.
+- Legendas com várias linhas: aparecem na ordem do roteiro, sincronizadas
+  com o evento que descrevem; no máximo 2 visíveis
+  ([storyboard-template.md, regra 9](storyboard-template.md#regras-de-preenchimento)).
+- Cena ilustrativa (não reproduz um traço): selo "ilustrativo" em 26 px
+  `TEXT_DIM` no canto inferior esquerdo enquanto ela durar.
 
 ## 4. Componentes visuais padronizados
 
@@ -144,9 +155,17 @@ fica aceso; os demais em 30%. Isso dá continuidade entre os vídeos.
 Proibido: rotações gratuitas, zoom contínuo, partículas, efeitos 3D,
 transições "wipe" sem relação com o conteúdo.
 
-Velocidade: no máximo **um evento novo a cada 1,5 s**. Ciclos de clock em
-diagramas animados: 1,2–2 s por ciclo para cenas detalhadas, 0,5 s por
-ciclo em "time-lapse".
+Velocidade: no máximo **um evento novo a cada 1,5 s**. Uma lista ou
+grupo que entra em sequência rápida (itens a 0,2–0,5 s) conta como **um**
+evento se terminar em ≤ 2 s. Ciclos de clock em diagramas animados:
+1,2–2 s por ciclo para cenas detalhadas, 0,5 s por ciclo em "time-lapse".
+
+**Passagem do clock (obrigatória):** o `ClockIndicator` mostra o ciclo *c*
+cujos valores estão na tela. O "tique" representa a borda de subida que
+**encerra** *c*: no tique, o indicador passa a *c+1*, tokens trocam de
+estágio e registradores/banco/RAM/preditor/BTB recebem os novos valores.
+Valores combinacionais (resultado de EX, forwarding, leitura de load,
+`kill_mask`, `issue_valid`) aparecem **entre** tiques, nunca no tique.
 
 ## 8. Abertura e encerramento padrão
 

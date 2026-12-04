@@ -133,8 +133,15 @@ MEM/WB).
 - As 8 leituras do banco e as comparações com 8 fontes tornam este estágio
   o mais denso em lógica combinacional.
 - MUL está decodificado e testado na ALU (`arithmetic_logic_unit_tb`,
-  `execution_lane_tb`), mas **não** é exercitado pelos programas end-to-end;
-  `instruction_decoder_tb` não testa MUL. ⚠ pendente de validação end-to-end.
+  `execution_lane_tb`: MUL, MULH, MULHSU, MULHU) e `execution_integration_tb`
+  passa um `mul` pelo `front_end` real (decoder incluído, linha 149), mas
+  **nenhum** programa da CPU completa (`cpu_program_tb`) usa MUL e
+  `instruction_decoder_tb` não testa MUL. Na auditoria
+  ([AUDIT_G1_G2.md](../AUDIT_G1_G2.md)) um programa ad hoc, fora do
+  repositório, executou `mul`, `mulh`, `mulhsu`, `mulhu` e um `mul`
+  dependente na CPU completa, com resultados iguais aos calculados em
+  Python (ex.: `mul` −3 × 7 = 0xFFFFFFEB; `mulhu` 0x80000000 × 0xFFFFFFFF →
+  0x7FFFFFFF). Continua **sem teste de regressão** no repositório.
 
 ## Referências
 

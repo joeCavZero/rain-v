@@ -27,6 +27,12 @@ complementam e apontam divergências quando existem.
 | [`BRANCH_PREDICTION_CONTRACT.md`](BRANCH_PREDICTION_CONTRACT.md) | Contrato do preditor, BTB, recuperação e `branch_control` | atual (revisão 2) |
 | [`GABRIEL_BACKEND_CONTRACT.md`](GABRIEL_BACKEND_CONTRACT.md) | Contrato do subsistema de memória 4-wide, LSU, banco e writeback | parcialmente desatualizado — ver [divergências](architecture/rtl-reference.md#4-divergências-entre-documentação-comentários-e-rtl) |
 
+## Auditoria
+
+[`AUDIT_G1_G2.md`](AUDIT_G1_G2.md) — auditoria independente dos portões G1
+(fidelidade técnica ao RTL) e G2 (roteiros audiovisuais), com a lista de
+problemas encontrados, correções aplicadas e pendências.
+
 ## Mapa da documentação de arquitetura
 
 1. [Visão geral](architecture/overview.md) — o que é o RAIN-V e o que "4-wide" significa aqui.

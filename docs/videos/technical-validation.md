@@ -28,6 +28,9 @@ contradizem o código (ver D3–D8).
 | "stall em EX/MEM" | depois da emissão não há stall | stall só na janela (Decode/Issue) |
 | "a ALU do load entrega o dado" | em EX o load só tem o endereço | dado do load existe só em MEM/WB |
 | "o desvio é resolvido no Decode" | resolvido em EX (`ex_lane_taken`) | resolução em EX, 1 ciclo após a emissão |
+| "um mispredict custa 3 ciclos de bolha" | EX fica vazio por 2 ciclos (traço T1) | "a instrução certa chega a Execute 3 ciclos depois" |
+| "o fetch realinha um alvo desalinhado" | `pc[1:0] != 0` → `valid = 0000`; o fetch para de entregar instruções | não mostrar alvos desalinhados |
+| "uma cadeia de dependências roda a 1 por ciclo" (sem qualificar) | vale para produtores de ALU; um load na cadeia acrescenta 1 ciclo de stall | "cadeia de operações de ALU" |
 | "preditor de 2 níveis", "gshare", "RAS" | bimodal simples, sem histórico, sem RAS | 64 contadores de 2 bits + BTB de 16 entradas |
 | "exceções precisas", "trap" | não existem | ilegal = no-op; acesso inválido não escreve |
 | frequência, área, potência | não medidas de forma válida | omitir |
@@ -54,7 +57,15 @@ initial begin
     #1;
     for (i = 0; i < 256; i = i + 1) dut.memory.ram.mem[i] = 32'b0;   // como cpu_program_tb.v:67
     if ($value$plusargs("hex=%s", hex)) $readmemh(hex, dut.fe.fetch_unit.rom);
-    // senão: escrever dut.fe.fetch_unit.rom[i] como em tests/central_processing_unit_tb.v
+    else begin  // T1: mesmo programa de tests/central_processing_unit_tb.v:43-56
+        dut.fe.fetch_unit.rom[0]=32'h00100093;  dut.fe.fetch_unit.rom[1]=32'h00200113;
+        dut.fe.fetch_unit.rom[2]=32'h00300193;  dut.fe.fetch_unit.rom[3]=32'h00400213;
+        dut.fe.fetch_unit.rom[4]=32'h002082b3;  dut.fe.fetch_unit.rom[5]=32'h00328333;
+        dut.fe.fetch_unit.rom[6]=32'h004303b3;  dut.fe.fetch_unit.rom[7]=32'h00000463;
+        dut.fe.fetch_unit.rom[8]=32'h06300413;  dut.fe.fetch_unit.rom[9]=32'h00900493;
+        dut.fe.fetch_unit.rom[10]=32'h00300593; dut.fe.fetch_unit.rom[11]=32'h00150513;
+        dut.fe.fetch_unit.rom[12]=32'hfeb54ee3; dut.fe.fetch_unit.rom[13]=32'h0000006f;
+    end
     if (!$value$plusargs("cycles=%d", ncyc)) ncyc = 20;
     repeat (2) @(posedge clk);
     #1 reset = 0;
@@ -71,6 +82,10 @@ initial begin
 end
 endmodule
 ```
+
+Sem `+hex`, o esqueleto carrega o programa T1. (A versão anterior deste
+esqueleto não carregava T1 e, sem `+hex`, simulava só NOPs; corrigido na
+auditoria [AUDIT_G1_G2.md](../AUDIT_G1_G2.md), problema A-03.)
 
 Comandos (da raiz do repositório):
 
@@ -106,8 +121,12 @@ está errado (amostragem ou reset), não o RTL.
 - [ ] Nenhuma afirmação da tabela da §2.
 - [ ] Toda afirmação técnica tem evidência na seção D ou G do roteiro.
 - [ ] Números de desempenho trazem programa, configuração e "simulação RTL".
-- [ ] Soma das cenas = 90 s ± 3 s; nenhuma cena com texto lido em menos
-      de 2 s.
+- [ ] Soma das cenas = **90 s exatos** no roteiro (a tolerância 87–93 s
+      vale só para o vídeo renderizado, §5); nenhuma legenda com menos de
+      `max(2 s, palavras/3)` em tela.
+- [ ] Cada cena declara sua natureza (**traço** Tn ciclos x–y, **estado
+      final**, **estrutural** ou **ilustrativa**) na seção H; cenas
+      ilustrativas levam o selo "ilustrativo" na tela.
 - [ ] Terminologia e cores conforme [visual-style.md](visual-style.md).
 - [ ] Itens ⚠ não aparecem como texto na tela.
 
@@ -134,3 +153,4 @@ está errado (amostragem ou reset), não o RTL.
 | Tracer T1 vs. `central_processing_unit_tb` | cronograma de aposentadoria idêntico; estado final idêntico |
 | Tracer T2 (`hazards`) vs. `inputs/cpu/hazards.state.hex` | registradores finais idênticos |
 | Estado do preditor/BTB para o `blt` | conferido ciclo a ciclo (reference-traces §1.3) |
+| Auditoria G1/G2 (2026-12-04) | todos os testes repetidos; T1, T2 e preditor re-simulados com o RTL atual; esqueleto acima compilado e conferido contra o cronograma do testbench — ver [AUDIT_G1_G2.md](../AUDIT_G1_G2.md) |

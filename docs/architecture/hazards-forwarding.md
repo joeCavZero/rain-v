@@ -10,14 +10,14 @@ registradores-fonte, mesmo quando o produtor ainda não escreveu o banco, e
 
 | Hazard | Situação | Tratamento | Custo |
 | --- | --- | --- | --- |
-| RAW dentro do grupo | lane `l` lê o `rd` de uma lane `j < l` da mesma janela | `dependency_checker` → lane `l` e as seguintes esperam | a dependente sai no ciclo seguinte, com forwarding de EX |
+| RAW dentro do grupo | lane `l` lê o `rd` de uma lane `j < l` da mesma janela | `dependency_checker` → lane `l` e as seguintes esperam | produtor de ALU: a dependente sai no ciclo seguinte, com forwarding de EX; produtor load: +1 ciclo de load-use (sai 2 ciclos depois — programa `hazards`, ciclos 21–23) |
 | RAW entre grupos, produtor em EX (não load) | resultado já calculado em EX | forwarding de EX (fontes 0–3) | 0 ciclos |
 | RAW entre grupos, produtor em MEM/WB | valor sendo escrito nesta borda | forwarding de MEM/WB (fontes 4–7) | 0 ciclos |
 | Load-use | produtor é um load em EX (só tem o endereço) | `rs*_resolved = 0` → lane bloqueada | 1 ciclo de stall |
 | WAW | duas escritas no mesmo `rd` | banco e fontes resolvem por idade (mais jovem vence) | 0 |
 | WAR | — | impossível: leitura acontece na emissão, sempre antes de qualquer escrita mais jovem (in-order) | — |
 | Memória (store → load) | load depois de store no mesmo endereço | mesmo grupo: bypass por lane na RAM; grupos diferentes: o store já gravou quando o load chega a MEM | 0 — ver [memory-writeback.md](memory-writeback.md) |
-| Controle | desvio previsto errado | recuperação em EX ([execution.md](execution.md)) | 3 ciclos |
+| Controle | desvio previsto errado | recuperação em EX ([execution.md](execution.md)) | instrução correta chega a EX 3 ciclos depois (2 ciclos de EX vazio) — ver [pipeline.md §4](pipeline.md#4-latências) |
 
 ## 3. As 8 fontes em voo
 
@@ -111,7 +111,7 @@ No ciclo 4, `add x7, x6, x4` recebe x6 = 6 de EX e x4 = 4 **do banco**
 
 | Ciclo | Janela (lane 0…) | EX | MEM/WB | Decisão |
 | --- | --- | --- | --- | --- |
-| 4 | `lw x5` | — | — | emite o `lw` (sozinho na janela) |
+| 4 | `lw x5` | 0x0C–0x18 (inclui `addi x5 = 7` na lane 3) | 0x04, 0x08 | emite o `lw` (sozinho na janela) |
 | 5 | `add x6`, `sw x6`, … | `lw x5` (result = endereço 0x100, **sem dado**) | `addi x5 = 7` (lane 3) | x5 pendente em EX sem dado; a escrita de 7 em MEM/WB é **superada** → `forward_source = 00000000`, `rs*_resolved = 1110`, `issue = 0000`, **stall** |
 | 6 | `add x6`, `sw x6`, … | bolha | `lw x5` lê 0x55 | fonte 7 (MEM/WB lane 0) encaminha 0x55 → emite `add x6` (`sw x6` tem RAW no grupo) |
 | 7 | `sw x6`, … | `add x6` = 0xAA | — | x6 = 0xAA encaminhado de EX → emite 4 |
@@ -132,6 +132,12 @@ forwarding de EX no ciclo seguinte — 1 instrução por ciclo, sem bolha.
   → forwarding → issue limita a frequência (não medida).
 - A `hazard_detection_unit` também calcula WAW e máscaras por fonte; na CPU
   essas saídas ficam desconectadas.
+- As fontes 0–3 usam `ex_valid`, não `ex_valid & ~kill_mask`: num ciclo de
+  mispredict, uma lane de EX que está sendo anulada ainda aparece como
+  fonte. Isso é inofensivo porque, nesse mesmo ciclo, tudo o que é emitido
+  é descartado (`ex_valid <= 0`, `central_processing_unit.v:217`) e a fila
+  é esvaziada. As fontes 4–7 nunca contêm lanes anuladas (`mem_valid =
+  ex_valid & ~kill_mask`).
 - O cabeçalho de `hazard_detection_unit.v` diz que as fontes vêm do rastro
   `inflight_*` da `pipeline_control`; na CPU integrada elas vêm dos
   registradores ID/EX e EX/MEM (ver [divergências](rtl-reference.md#4-divergências-entre-documentação-comentários-e-rtl)).

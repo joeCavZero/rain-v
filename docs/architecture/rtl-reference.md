@@ -1,7 +1,10 @@
 # Referência do RTL
 
 Índice verificável de módulos, sinais, testes e divergências. Linhas
-referem-se ao commit `2d61cd6` (branch `dev`). Ao citar linhas em roteiros,
+referem-se ao commit `2d61cd6` (branch `dev`). O commit seguinte,
+`14a5ab7`, só adiciona documentação: `git diff 2d61cd6 14a5ab7 -- src tests
+scripts inputs` é vazio, então as linhas valem também nele (conferido na
+auditoria [AUDIT_G1_G2.md](../AUDIT_G1_G2.md)). Ao citar linhas em roteiros,
 confira-as novamente se o RTL mudar.
 
 ## 1. Hierarquia de instâncias da CPU
@@ -106,8 +109,8 @@ Caminhos hierárquicos a partir do `dut` (`central_processing_unit`).
 ## 4. Divergências entre documentação, comentários e RTL
 
 Nenhuma divergência afeta o comportamento verificado pelos testes; todas
-são textos desatualizados. **O RTL não foi alterado.** Os vídeos seguem o
-RTL.
+são textos desatualizados ou incorretos. **O RTL não foi alterado.** Os
+vídeos seguem o RTL.
 
 | # | Onde | Texto | Comportamento real (RTL) |
 | --- | --- | --- | --- |
@@ -119,9 +122,11 @@ RTL.
 | D6 | `src/hazard_detection_unit.v`, cabeçalho (l. 3) | fontes vêm do rastro `inflight_*` da `pipeline_control` | fontes vêm de ID/EX e da saída do writeback (`central_processing_unit.v` 139–150) |
 | D7 | `src/pipeline_control.v`, cabeçalho (l. 4–5) | lanes jovens anuladas saem da `execution_unit` (`lane_valid`) | anulação via `kill_mask` |
 | D8 | `src/operand_selection.v`, cabeçalho (l. 3–4) | "Enquanto não houver forwarding" | o forwarding existe, mas ocorre antes do ID/EX |
-| D9 | `docs/CPU_INTEGRATION.md` (título) e cabeçalho do decoder | "RV32I" | o decoder também aceita `MUL/MULH/MULHSU/MULHU` (M parcial, sem DIV/REM) |
+| D9 | `docs/CPU_INTEGRATION.md` (título) e cabeçalho do decoder (l. 1) | "RV32I" | o decoder também aceita `MUL/MULH/MULHSU/MULHU` (M parcial, sem DIV/REM); o próprio cabeçalho do decoder menciona "MUL=10..13 (M parcial)" na l. 3, mas o título do contrato não |
 | D10 | `docs/CPU_INTEGRATION.md` §8.1, ciclo 3 | coluna Fetch "0x30", com "(fila cheia)" só no ciclo 4 | no ciclo 3 o fetch **já** está parado (`fetch_enable = 0`, ocupação 7) |
 | D11 | `ideas/` (ignorado pelo Git) | menciona TL-Verilog | o RTL é Verilog-2005/SystemVerilog simples (`iverilog -g2012`) |
+| D12 | `docs/CPU_INTEGRATION.md` §13, item 6 | "Desvio com alvo desalinhado (JALR para endereço não múltiplo de 4) não gera exceção; o fetch busca a palavra alinhada." | não há realinhamento: com `pc[1:0] != 0`, `instruction_fetch` devolve `valid = 0000` e o fetch nunca mais entrega instruções (simulado na auditoria; ver [fetch.md §6](fetch.md#6-particularidades-e-limitações)) |
+| D13 | `docs/CPU_INTEGRATION.md` §1 | "Uma previsão errada custa 3 ciclos de bolha" | a instrução correta chega a EX 3 ciclos depois do desvio; EX fica vazio por 2 ciclos (programa canônico: mispredict em 5/9/14, EX vazio em 6–7/10–11/15–16) — ver [pipeline.md §4](pipeline.md#4-latências) |
 
 ## 5. Saídas de módulos deixadas desconectadas na CPU
 

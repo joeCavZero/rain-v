@@ -1,7 +1,7 @@
 # EP 02 — Fetch: buscar 4 e prever o caminho
 
 > Duração-alvo: 90 s · Formato: 1920×1080, 60 fps · Sem narração
-> Status: rascunho (aguardando revisão técnica) · RTL: commit `2d61cd6`
+> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 
 ## A. Objetivo didático
 
@@ -211,6 +211,7 @@ T1 — [reference-traces.md §1.1 e §1.3](../reference-traces.md#1-programa-can
 
 ## H. Notas de produção
 
+- **Natureza das cenas:** 1 abertura · 2 traço T1 c0–2 · 3 traço T1 c0–3 · 4 estrutural (sem ciclos; "pelo menos 2 ciclos" é regra do RTL) · 5 estrutural + estado T1 após c9 (BTB[12], contador) · 6 traço T1 c10–12 · 7 traço T1 §1.3 (c9, c13, c14) · 8 encerramento.
 - **Cria:** `InstructionQueue`, `BTBTable`, `CounterFSM`, `ControlSignal`, `BitMask`.
 - **Reutiliza:** `StageBlock`, `InstrToken`, `ClockIndicator`, `VerilogPanel`, `PipelineMiniMap`.
 - **Reutilizado por:** EP03 (fila/janela), EP04 (recuperação: PC ← alvo correto), EP07 (laço previsto).

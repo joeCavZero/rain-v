@@ -83,7 +83,10 @@ assign retire_valid = mem_valid;
 assign retire_pc = mem_pc;
 ```
 
-**Aposentar = sair de MEM/WB.** Como a emissão é em ordem e não há stall
+**Aposentar = sair de MEM/WB** (`retire_valid = mem_valid`). Instruções
+ilegais nunca aposentam: são consumidas da janela mas não emitidas
+(`issue_valid = consumed & ~illegal`), logo não contam em `perf_retired`.
+Como a emissão é em ordem e não há stall
 depois dela, a aposentadoria é em ordem; e como um desvio só anula
 instruções mais jovens (que estão no máximo em EX), **nenhum store ou
 escrita do caminho errado chega ao estado arquitetural**.
@@ -138,6 +141,16 @@ escritos juntos.
   (garantido pela estrutura do pipeline).
 - Acesso inválido não gera trap: o load não escreve o registrador e os
   acessos mais jovens do grupo são bloqueados, mas a execução continua.
+  Consequências que **não** são visíveis nos testes existentes:
+  - um **load mais jovem bloqueado** pelo `safe_prefix` não tem erro
+    próprio (`exception_mask = 0`), recebe `load_result = 0` e **escreve 0
+    no seu `rd`**. Verificado em simulação nesta auditoria: grupo
+    `lw x1, 0x101(x0)` (desalinhado, L0) + `lw x2, 0x100(x0)` (L1) com
+    M[0x100] = 0x55 → `x1` não é escrito e `x2 = 0`;
+  - instruções sem acesso à memória no mesmo grupo escrevem normalmente;
+  - o acesso com erro (e os bloqueados) **aposentam** mesmo assim:
+    `retire_valid = mem_valid` não depende de `misaligned`/`illegal_op`/
+    `out_of_range`.
 - O dado do load existe só em MEM/WB → 1 ciclo de load-use.
 - A RAM de dados **não tem reset** (`memory_4wide.v`, cabeçalho): o
   conteúdo inicial é indefinido em simulação até ser escrito. O
