@@ -9,6 +9,8 @@ consomem. Nada aqui é escrito à mão.
 | `t1_frontend.json` | T1 (mesma ROM) + grupos `x_*` do front-end (tracer `+frontend`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json`; `--check-tb`; estados do preditor/BTB de [reference-traces.md §1.3](../../docs/videos/reference-traces.md#13-estado-do-preditor-e-do-btb-para-o-blt-pc-0x30) e linha F do EP02 (`tests/test_ep02_data.py`) |
 | `t1_decode_issue.json` | T1 (mesma ROM) + `x_*` do front-end + grupos `x_decode`/`x_issue` (tracer `+frontend +decode`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json` e `x_*` do front-end a `t1_frontend.json`; `--check-tb`; Tabela F do EP03; o JSON é igual a uma simulação nova do RTL (`tests/test_ep03.py`); conferências do `issue_unit` no carregamento (`rainv.utils.decode_issue`) |
 | `t1_execute.json` | T1 (mesma ROM) + `x_*` do front-end e de decode/issue + grupos `x_exec`/`x_recovery`/`x_mem`/`x_regs` (tracer `+frontend +decode +execute`) | 0–18 | `2d61cd6` | grupos comuns **idênticos** a `t1_decode_issue.json`; `--check-tb`; caso `kill_mask = 1100` e penalidade do EP04; o JSON é igual a uma simulação nova do RTL (`tests/test_ep04.py`); conferências de ALU, `wb_sel`, recuperação e escrita no carregamento (`rainv.utils.execute`) |
+| `t1_forwarding.json` | T1 (mesma ROM) + `x_*` anteriores + grupos `x_forward`/`x_regfile`/`x_dmem` (tracer `+frontend +decode +execute +forward`) | 0–18 | `2d61cd6` | grupos comuns **idênticos** a `t1_execute.json`; `--check-tb`; forwarding de x5 (fonte 3) e x3 (fonte 5) no ciclo 3 do EP05; o JSON é igual a uma simulação nova do RTL (`tests/test_ep05.py`); fontes, superação, prioridade e banco conferidos no carregamento (`rainv.utils.forwarding`) |
+| `t2_forwarding.json` | T2: programa `hazards` de `inputs/cpu/hazards.hex` (load-use, escrita superada, x0), mesmos grupos de `t1_forwarding.json` | 0–39 | `2d61cd6` | `--check-program`: PCs aposentados = `hazards.trace.hex`, banco e RAM finais = `hazards.state.hex`; caso 7 × 0x55 e stall de 1 ciclo do EP05; o JSON é igual a uma simulação nova do RTL (`tests/test_ep05.py`) |
 | `t4_benchmark.json` | T4: programas `independent` e `raw_chain` de `tests/cpu_program_tb.v` (`+program=<nome>`) | totais | `2d61cd6` | linha `PASS` do próprio testbench (exigida pelo extrator); `ipc` = `retired / cycles` (`tests/test_data.py`); valores de [reference-traces.md](../../docs/videos/reference-traces.md) |
 
 ## Regras
@@ -39,6 +41,10 @@ videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --frontend --decode --out videos/data/t1_decode_issue.json
 videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --frontend --decode --execute --out videos/data/t1_execute.json
+videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
+    --cycles 19 --check-tb --frontend --decode --execute --forward --out videos/data/t1_forwarding.json
+videos/.venv/bin/python videos/tools/extract_trace.py --program t2_hazards --hex inputs/cpu/hazards.hex \
+    --cycles 40 --check-program --frontend --decode --execute --forward --out videos/data/t2_forwarding.json
 videos/.venv/bin/python videos/tools/extract_benchmark.py --out videos/data/t4_benchmark.json
 ```
 

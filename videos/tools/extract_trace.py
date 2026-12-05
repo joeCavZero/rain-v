@@ -24,6 +24,20 @@ Os grupos padrão saem idênticos aos do traço sem a opção.
 ``x_regs`` (banco x0..x15), lidos da linha "E" do tracer (``+execute``,
 EP04). Também não altera os grupos padrão.
 
+``--forward``: acrescenta ``x_forward`` (as 8 fontes de escrita em voo,
+escrita superada, pendências, acertos do forwarding, leitura do banco e
+operandos escolhidos), ``x_regfile`` (banco x0..x31) e ``x_dmem`` (RAM de
+dados 0x100–0x11C), lidos da linha "F" do tracer (``+forward``, EP05).
+Também não altera os grupos padrão.
+
+``--check-program`` (só com ``--hex``, exige ``--forward``): confere o traço
+contra os arquivos de referência do próprio programa, gerados por um
+simulador independente (``scripts/gen_cpu_programs.py``) e usados por
+``tests/cpu_program_tb.v``: a sequência de PCs aposentados (lane 0 → 3, ciclo
+a ciclo) começa por ``<nome>.trace.hex`` e depois só aposenta o PC do halt;
+no último ciclo, o banco x0..x31 e as palavras 64..71 da RAM são os de
+``<nome>.state.hex``.
+
 ``--check-tb`` (só T1): compara ``retire.valid``/``retire.pc`` de cada ciclo
 com o cronograma de ``tests/central_processing_unit_tb.v`` — conferência
 obrigatória do tracer (technical-validation.md §3). Falha = tracer errado.
@@ -197,6 +211,40 @@ def parse_execute(line: str) -> tuple[int, dict]:
     }
 
 
+SOURCES, DMEM_BASE, DMEM_WORDS_TRACED = 8, 0x100, 8
+
+
+def parse_forward(line: str) -> tuple[int, dict]:
+    """Linha "F" do tracer → x_forward / x_regfile / x_dmem (central_processing_unit.v:139-163,
+    hazard_detection_unit.v, forwarding_unit.v, register_bank.v). Listas de fontes indexadas pela FONTE
+    [0..7] (0 = escrita mais jovem); listas de operandos indexadas pela lane [L0..L3]."""
+    kv = dict(item.split("=", 1) for item in line.split()[1:])
+
+    def src_bits(key):
+        b = bin_bits(kv[key], SOURCES)
+        return [None if _unknown(b[SOURCES - 1 - p]) else b[SOURCES - 1 - p] == "1" for p in range(SOURCES)]
+
+    def src_words(key, width):
+        b = bin_bits(kv[key], width * SOURCES)
+        return [bits_field(b, p * width, width) for p in range(SOURCES)]
+
+    def words(key, width, n=LANES, offset=0):
+        b = bin_bits(kv[key], kv_len[key])
+        return [bits_field(b, (offset + k) * width, width) for k in range(n)]
+
+    kv_len = {"bank": 256, "v1": 128, "v2": 128, "regs": 1024, "dm": 32 * DMEM_WORDS_TRACED}
+    return int(kv["c"]), {
+        "x_forward": {"write": src_bits("swr"), "has_data": src_bits("shd"), "rd": src_words("srd", 5),
+                      "data": src_words("sdat", 32), "superseded": src_bits("sup"), "pending": src_bits("psrc"),
+                      "pending_rs1": lanes_bits(kv["prs1"]), "pending_rs2": lanes_bits(kv["prs2"]),
+                      "hit_rs1": lanes_bits(kv["hit1"]), "hit_rs2": lanes_bits(kv["hit2"]),
+                      "bank_rs1": words("bank", 32), "bank_rs2": words("bank", 32, offset=LANES),
+                      "rs1_value": words("v1", 32), "rs2_value": words("v2", 32)},
+        "x_regfile": words("regs", 32, n=32),
+        "x_dmem": {"base": DMEM_BASE, "words": words("dm", 32, n=DMEM_WORDS_TRACED)},
+    }
+
+
 def _bool(s: str):
     return None if _unknown(s) else s == "1"
 
@@ -207,7 +255,7 @@ def _git(*args: str) -> str:
 
 
 def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
-             decode: bool = False, execute: bool = False) -> tuple[list[str], str]:
+             decode: bool = False, execute: bool = False, forward: bool = False) -> tuple[list[str], str]:
     sources = sorted(str(p) for p in (ROOT / "src").glob("*.v"))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "trace.out"
@@ -222,6 +270,8 @@ def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
             cmd.append("+decode")
         if execute:
             cmd.append("+execute")
+        if forward:
+            cmd.append("+forward")
         res = subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True, text=True)
     version = subprocess.run(["iverilog", "-V"], capture_output=True, text=True).stdout.splitlines()[0]
     return res.stdout.splitlines(), version
@@ -268,6 +318,39 @@ def check_tb(doc: dict) -> list[str]:
     return problems
 
 
+def _hex_words(path: Path) -> list[int]:
+    out = []
+    for line in path.read_text().splitlines():
+        line = line.split("//")[0].strip()
+        if line:
+            out.append(int(line, 16))
+    return out
+
+
+def check_program(doc: dict, hex_path: str) -> list[str]:
+    """Aposentadoria em ordem e estado final contra ``<nome>.trace.hex`` / ``<nome>.state.hex``."""
+    base = ROOT / hex_path
+    trace = _hex_words(base.with_suffix(".trace.hex"))
+    state = _hex_words(base.with_suffix(".state.hex"))
+    regs, mem, length, halt = state[:32], state[32:288], state[288], state[289]
+    problems = []
+    if length != len(trace):
+        problems.append(f"{base.name}: tamanho do traço {len(trace)} ≠ {length}")
+    retired = [pc for r in doc["cycles"] for v, pc in zip(r["retire"]["valid"], r["retire"]["pc"]) if v]
+    if retired[:len(trace)] != trace:
+        problems.append("PCs aposentados divergem de " + base.with_suffix(".trace.hex").name)
+    if len(retired) <= len(trace):
+        problems.append(f"traço curto: {len(retired)} aposentadas, o programa tem {len(trace)} antes do halt")
+    elif any(pc != halt for pc in retired[len(trace):]):
+        problems.append(f"depois das {len(trace)} instruções só o halt ({halt:#x}) pode aposentar")
+    last = doc["cycles"][-1]
+    if last["x_regfile"][1:] != regs[1:] or regs[0] != 0:
+        problems.append("banco final ≠ " + base.with_suffix(".state.hex").name)
+    if last["x_dmem"]["words"] != mem[64:64 + DMEM_WORDS_TRACED]:
+        problems.append("RAM 0x100–0x11C final ≠ " + base.with_suffix(".state.hex").name)
+    return problems
+
+
 def dump(doc: dict) -> str:
     """JSON legível em diff: cabeçalho indentado, um ciclo por linha."""
     head = {k: v for k, v in doc.items() if k not in ("cycles", "program")}
@@ -291,9 +374,13 @@ def main() -> int:
     ap.add_argument("--decode", action="store_true", help="acrescentar x_decode/x_issue (decode/issue, EP03)")
     ap.add_argument("--execute", action="store_true",
                     help="acrescentar x_exec/x_recovery/x_mem/x_regs (execute e recuperação, EP04)")
+    ap.add_argument("--check-program", action="store_true",
+                    help="conferir contra <programa>.trace.hex/.state.hex (com --hex e --forward)")
+    ap.add_argument("--forward", action="store_true",
+                    help="acrescentar x_forward/x_regfile/x_dmem (fontes de forwarding, EP05)")
     args = ap.parse_args()
 
-    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode, args.execute)
+    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode, args.execute, args.forward)
     cycles = [parse_line(l) for l in lines if l.startswith("T ")]
     if args.frontend:
         extra = dict(parse_frontend(l) for l in lines if l.startswith("X "))
@@ -307,6 +394,10 @@ def main() -> int:
         exe = dict(parse_execute(l) for l in lines if l.startswith("E "))
         for rec in cycles:
             rec.update(exe[rec["cycle"]])
+    if args.forward:
+        fwd = dict(parse_forward(l) for l in lines if l.startswith("F "))
+        for rec in cycles:
+            rec.update(fwd[rec["cycle"]])
     program = []
     for l in lines:
         if l.startswith("R "):
@@ -333,6 +424,11 @@ def main() -> int:
                                       "de ex_*, execution.LANE[i].lane.operand_a/operand_b/alu_result, "
                                       "ex_lane_target, ex_effective, fe.branch_ctrl.recovery.*, mem_rd/"
                                       "mem_reg_write/mem_result e registers.registers[0..15])"} if args.execute else {}),
+            **({"forward_extensions": "x_forward, x_regfile, x_dmem (tracer +forward; leitura hierárquica de "
+                                      "source_write/source_has_data/source_rd/source_data, superseded, "
+                                      "pending_source, pending_rs1/rs2, forwarding.hit_rs1/hit_rs2, bank_read, "
+                                      "rs1_values/rs2_values, registers.registers[0..31] e "
+                                      "memory.ram.mem[64..71])"} if args.forward else {}),
         },
         "program": program,
         "cycles": cycles,
@@ -344,6 +440,15 @@ def main() -> int:
         return 1
     if doc["source"]["rtl_dirty"]:
         print("AVISO: src/ tem alterações não commitadas; o traço não corresponde ao commit.", file=sys.stderr)
+    if args.check_program:
+        if not (args.hex and args.forward):
+            print("--check-program exige --hex e --forward", file=sys.stderr)
+            return 2
+        problems = check_program(doc, args.hex)
+        if problems:
+            print("traço DIVERGE da referência do programa:\n  " + "\n  ".join(problems), file=sys.stderr)
+            return 1
+        print(f"check-program: aposentadoria em ordem e estado final idênticos a {Path(args.hex).stem}.trace/.state")
     if args.check_tb:
         if args.hex:
             print("--check-tb só vale para T1 (sem --hex)", file=sys.stderr)

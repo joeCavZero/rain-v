@@ -130,6 +130,7 @@ quando o episódio que os usa for implementado. Regras comuns:
 | `execute.KillMask(name, bits, x)` | `MaskColumn` + `.write_gates(effective)` | a escrita passa (efetiva) ou termina em barra (anulada) — nada é "desfeito" |
 | `execute.LifeCards(items, xs, y)` · `execute.CycleGrid(stages, cycles, col_x, row_y)` | `.reveal(k)`; `.column_frame(c)`, `.cell(c, r, text, kind)`, `.brace(c0, c1, r, text, color)` | estados de uma instrução; estágios × ciclos |
 | `rainv.utils.execute.ExecuteTrace()` | `.ex_lanes(c)`, `.prediction(c, l)`, `.kill_mask(c)`, `.effective(c)`, `.penalty(c)`, `.mem_lanes(c)`, `.writes_to(r)`, `.reg(c, r)`; `alu()`, `kill_from()` | lê `data/t1_execute.json`; confere ALU, `wb_sel`, recuperação e escrita em cada ciclo |
+| `rainv.utils.forwarding.ForwardingTrace(T1 \| T2)` | `.sources(c)`, `.writers(c, r)`, `.operand(c, l, w)`, `.regfile(c)`, `.bank_writes(c)`, `.dmem(c, a)`, `.load_uses()`, `.superseded_cycles()` | lê `data/t1_forwarding.json` / `t2_forwarding.json`; confere fontes, superação, prioridade, banco e ID/EX em cada ciclo |
 
 Armadilhas encontradas no EP02 (valem para todos os episódios):
 
@@ -389,7 +390,10 @@ __pycache__/
 5b. ✅ EP04: `ExecutionLaneDiagram`, `ExecuteLanes`, `BranchZoom`, `PredictionPanel`,
    `KillMask`, `LifeCards`, `CycleGrid` (`components/execute.py`); traço
    `data/t1_execute.json` (tracer `+execute`); **G4 pendente de revisão humana**.
-6. `ForwardArrow`, `PipelineDiagram` → EP05; `DataMemory` → EP06.
+5c. ✅ EP05: `HazardGrid`, `ForwardingDatapath`, `OperandMux`, `forward_path`, `strike`
+   (`components/forwarding.py`); traços `data/t1_forwarding.json` e `data/t2_forwarding.json`
+   (tracer `+forward`); **G4 pendente de revisão humana**.
+6. `DataMemory` → EP06.
 7. EP07 (reutiliza tudo; quase nenhum componente novo).
 
 ### 10.1 Como incluir um novo episódio

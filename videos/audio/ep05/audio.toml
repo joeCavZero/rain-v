@@ -1,0 +1,297 @@
+# Áudio do EP05 — fonte versionável: narração (texto, tempos, voz), trilha e mixagem.
+#
+# Documento humano correspondente: docs/videos/episodes/05-hazards-forwarding-narration.md
+# (a tabela entre os marcadores é regenerada por `produce.py narration 05`).
+#
+# Cada fala:
+#   id       identificador estável (nome do WAV em voice/)
+#   scene    cena do roteiro (05-hazards-forwarding.md)
+#   start    início absoluto (s), ancorado em um evento de 05-hazards-forwarding-visual.md
+#   anchor   o evento visual que a fala acompanha (e o seu tempo)
+#   end_by   limite de sincronização: a fala precisa terminar até aqui
+#            (próximo evento que ela não pode atravessar, ou fim da cena)
+#   visible  texto que está na tela durante a fala (referência)
+#   text     texto narrado (grafia normal; o léxico abaixo ajusta a pronúncia)
+
+[narration]
+episode = "05"
+language = "pt-BR"
+storyboard = "docs/videos/episodes/05-hazards-forwarding.md"
+visual_spec = "docs/videos/episodes/05-hazards-forwarding-visual.md"
+doc = "docs/videos/episodes/05-hazards-forwarding-narration.md"
+# folga mínima entre o fim de uma fala e o início da seguinte (respiração)
+min_gap = 0.35
+
+# Voz da série: ESCOLHIDA pelo responsável em 2026-12-05 (voz "R" da comparação
+# da Fase 7, docs/videos/narration-voice-comparison.md). Kokoro (A, B) e os
+# motores de nuvem ficam como infraestrutura experimental; não troque o motor
+# sem nova escolha humana (trocar regera todas as falas aprovadas).
+[voice]
+engine = "piper"
+model = "pt_BR-cadu-medium"
+# Piper: length_scale > 1 desacelera; 1,0 é o padrão do modelo.
+length_scale = 1.08
+noise_scale = 0.5
+noise_w = 0.333
+# silêncio inserido entre frases de uma mesma fala (s)
+sentence_silence = 0.22
+
+# Pronúncia: o léxico da SÉRIE (audio/lexicon.toml) vale para todos os
+# episódios — RAIN-V é sempre "Rain Five" (TTS: "Rêin Fáiv"). Aqui ficam só
+# ajustes deste episódio. Os sinais do RTL (forward_source, issue_valid,
+# pending_rs1), as máscaras e os valores em hexadecimal não são falados: a
+# narração diz "a leitura" (o load), "a escrita" (Memory/Writeback), "o valor novo".
+[lexicon.forwarding]
+pronunciation = "fór-uer-din"
+lang = "en"
+ipa = "ˈfɔɹwɚdɪŋ"
+tts = { piper = "fór uórdin" }
+status = "candidata"
+note = "Termo introduzido no EP05 (03a) e repetido em 06b. Sem léxico, o Piper lê fˌoɾwaɾdʒˈĩŋɡ (\"forvardjíngue\", tônica no fim). Grafias testadas com fonemas + Whisper small (renders/pronuncia/ep05): \"fórwerdin\" → Fórdim/Ford; \"fóruardin\" → foradinho; \"fórwardin\" → fora de; \"fóruôrdin\" → foro ordem; \"fór uórdin\" (fˈɔɾ wˈɔɾdʒĩŋ) → forwarding (03a, pt e en) e forward (06b, pt). Escolhida a última. Aguarda escuta humana."
+
+# Trilha: composição original do projeto, sintetizada por código
+# (src/rainv/audio/music.py). Para usar uma faixa de terceiros, troque por
+#   file = "audio/music/<arquivo>.wav" + title, author, source, license, url, attribution
+# (todos obrigatórios; a licença precisa permitir uso e distribuição do vídeo).
+[music]
+track = "rainv-estudo"
+
+# Mixagem (dB relativos ao alvo de loudness da narração; EBU R128 via FFmpeg).
+[mix]
+speech_lufs = -16.0      # narração normalizada para este alvo (fala isolada)
+music_open_db = -6.0     # trilha na abertura (cena 1) e no encerramento (cena 8)
+music_body_db = -11.0    # trilha nos respiros das cenas 2–7
+music_duck_db = -19.0    # trilha sob a fala (≈ 15–20 dB abaixo da narração)
+music_open_duck_db = -14.0  # sob a fala da abertura e do encerramento (trilha mais presente)
+duck_attack = 0.30       # s: a trilha começa a baixar antes da fala
+duck_hold = 1.5          # s: pausas menores que isto não levantam a trilha (sem "bombeamento")
+duck_release = 0.70      # s: e volta devagar depois dela
+fade_in = 1.0            # s
+fade_out = 2.0           # s (termina exatamente no fim do vídeo)
+true_peak_max = -1.5     # dBTP do arquivo final
+final_lufs = -16.0       # loudness integrado do áudio final
+
+[[lines]]
+id = "01a"
+scene = 1
+start = 1.05
+anchor = "0,30 — logo, título e subtítulo entram"
+end_by = 3.60
+visible = "RAIN-V · EP 05 · Hazards e Forwarding"
+text = "RAIN-V: dependências."
+
+[[lines]]
+id = "02a"
+scene = 2
+start = 8.00
+anchor = "7,80 — marca vermelha em add x6, ciclo 3 + legenda 1"
+end_by = 9.90
+visible = "add x6 precisa de x5 no ciclo 3."
+text = "A soma precisa do x cinco."
+
+[[lines]]
+id = "02b"
+scene = 2
+start = 10.25
+anchor = "10,00 — seta até a estrela (fim do ciclo 4) + legenda 2"
+end_by = 13.30
+visible = "O banco só recebe x5 no fim do ciclo 4."
+text = "Mas ele só chega ao banco no fim do ciclo quatro."
+
+[[lines]]
+id = "03a"
+scene = 3
+start = 15.85
+anchor = "15,60 — muxes dos operandos + legenda 1"
+end_by = 17.70
+visible = "Forwarding: o valor é desviado direto de onde ele já existe."
+text = "O forwarding é um atalho."
+
+[[lines]]
+id = "03b"
+scene = 3
+start = 18.05
+anchor = "17,80 — seta de Execute até o mux de rs1"
+end_by = 20.30
+visible = "x5 = 3 (Execute, fonte 3)"
+text = "O x cinco vem direto da execução."
+
+[[lines]]
+id = "03c"
+scene = 3
+start = 20.65
+anchor = "20,40 — seta de Mem/WB até o mux de rs2 + legenda 2"
+end_by = 22.90
+visible = "x5 = 3 vem de Execute · x3 = 3 vem de Memory/Writeback"
+text = "E o x três vem da escrita."
+
+[[lines]]
+id = "03d"
+scene = 3
+start = 23.25
+anchor = "23,00 — painel forwarding_unit.v:35-37"
+end_by = 27.30
+visible = "banco: 0 riscado nos dois operandos"
+text = "O valor antigo do banco fica de fora."
+
+[[lines]]
+id = "04a"
+scene = 4
+start = 28.25
+anchor = "28,00 — varredura das fontes 0 → 7 + legenda 1"
+end_by = 30.90
+visible = "8 escritas em voo: 4 em Execute, 4 em Memory/Writeback."
+text = "Oito escritas, por ordem de idade."
+
+[[lines]]
+id = "04b"
+scene = 4
+start = 31.25
+anchor = "31,00 — troca para o programa hazards (T2), ciclo 5"
+end_by = 32.70
+visible = "programa hazards (T2) · ciclo 5"
+text = "Novo programa."
+
+[[lines]]
+id = "04c"
+scene = 4
+start = 33.05
+anchor = "32,80 — fontes 3 e 4 acesas + legenda 2"
+end_by = 34.70
+visible = "Duas escritas no mesmo registrador? Vale a mais jovem."
+text = "Duas vão para o x cinco."
+
+[[lines]]
+id = "04d"
+scene = 4
+start = 35.05
+anchor = "34,80 — fonte 4 riscada: superada"
+end_by = 39.30
+visible = "superada"
+text = "O sete está numa lane maior, mas é mais antigo: fica de fora."
+
+[[lines]]
+id = "05a"
+scene = 5
+start = 40.20
+anchor = "40,00 — endereço · dado: ? + legenda 1"
+end_by = 42.10
+visible = "Em Execute, o load só tem o endereço: o dado não existe."
+text = "A leitura só tem o endereço."
+
+[[lines]]
+id = "05b"
+scene = 5
+start = 42.45
+anchor = "42,20 — muxes dos operandos (entradas encaminhadas apagadas)"
+end_by = 44.50
+visible = "rs1 · x5 · rs2 · x5"
+text = "O dado ainda não existe."
+
+[[lines]]
+id = "05c"
+scene = 5
+start = 44.85
+anchor = "44,60 — cadeado, issue_valid = 0000, stall + legenda 2"
+end_by = 48.70
+visible = "Stall de 1 ciclo: a janela espera; Execute e Mem/WB seguem."
+text = "A soma fica travada, e as de trás esperam junto."
+
+[[lines]]
+id = "05d"
+scene = 5
+start = 49.05
+anchor = "48,80 — tique 5 → 6: o load avança, bolha em Execute, mesma janela"
+end_by = 53.30
+visible = "bolha · mesma janela"
+text = "A leitura avança, e uma bolha entra na execução."
+
+[[lines]]
+id = "06a"
+scene = 6
+start = 54.25
+anchor = "54,00 — banco = 7 nas entradas dos muxes + legenda 1"
+end_by = 56.50
+visible = "No ciclo 6, o banco ainda tem x5 = 7: valor antigo."
+text = "O banco ainda tem o sete antigo."
+
+[[lines]]
+id = "06b"
+scene = 6
+start = 56.85
+anchor = "56,60 — setas da fonte 7 (0x55) até os dois muxes + legenda 2"
+end_by = 59.50
+visible = "O forwarding entrega 0x55, de Memory/Writeback; o 7 não é usado."
+text = "O forwarding entrega o valor novo."
+
+[[lines]]
+id = "06c"
+scene = 6
+start = 59.85
+anchor = "59,60 — cadeado abre, issue_valid = 0001"
+end_by = 63.30
+visible = "issue_valid = 0001"
+text = "O sete não é usado, e a soma é emitida."
+
+[[lines]]
+id = "06d"
+scene = 6
+start = 64.60
+anchor = "64,40 — resultado 0xAA em Execute + legenda 3"
+end_by = 67.30
+visible = "x6 = 0x55 + 0x55 = 0xAA"
+text = "Com o valor certo, depois de um só ciclo."
+
+[[lines]]
+id = "07a"
+scene = 7
+start = 69.65
+anchor = "69,40 — cadeado na L2, issue_valid = 0011 + legenda"
+end_by = 73.20
+visible = "Ciclo 9: o prefixo pronto sai; o resto espera, em ordem."
+text = "Agora a travada é a terceira: as duas antes dela saem."
+
+[[lines]]
+id = "07b"
+scene = 7
+start = 73.55
+anchor = "69,40 — L3 esmaecida: espera (em ordem)"
+end_by = 76.30
+visible = "espera (em ordem)"
+text = "Em ordem: ninguém passa à frente."
+
+[[lines]]
+id = "08a"
+scene = 8
+start = 77.25
+anchor = "77,00 — linha 1 da tabela"
+end_by = 79.50
+visible = "produtor em Execute ou Mem/WB · forwarding · 0 ciclos"
+text = "Valor em voo: sem espera."
+
+[[lines]]
+id = "08b"
+scene = 8
+start = 79.85
+anchor = "79,60 — linha 2 da tabela"
+end_by = 81.90
+visible = "produtor de ALU no mesmo grupo · espera 1 ciclo + forwarding · 1 ciclo"
+text = "No mesmo grupo: um ciclo."
+
+[[lines]]
+id = "08c"
+scene = 8
+start = 82.25
+anchor = "82,00 — linha 3 da tabela"
+end_by = 84.30
+visible = "produtor é load em Execute · stall · 1 ciclo"
+text = "Dado da memória: um ciclo."
+
+[[lines]]
+id = "09a"
+scene = 9
+start = 85.25
+anchor = "85,00 — resumo entra"
+end_by = 89.50
+visible = "Forwarding sempre que possível · stall só quando o dado não existe"
+text = "O atalho sempre que dá; a espera só quando o dado não existe."

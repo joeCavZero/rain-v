@@ -83,10 +83,17 @@ audio = "videos/audio/ep04/audio.toml"
 [episodes.05]
 title = "Hazards e Forwarding"
 storyboard = "docs/videos/episodes/05-hazards-forwarding.md"
-status = "planejado"
-g3 = "pendente"
+visual_spec = "docs/videos/episodes/05-hazards-forwarding-visual.md"
+module = "rainv.scenes.ep05_hazards_forwarding"
+scene_class = "Ep05HazardsForwarding"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP05.md"
 g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP05.md"
 duration_s = 90
+data = ["videos/data/t1_forwarding.json", "videos/data/t2_forwarding.json"]
+audio = "videos/audio/ep05/audio.toml"
 
 [episodes.06]
 title = "Memory e Writeback: o resultado vira estado"

@@ -12,8 +12,10 @@ também está implementado e renderizado (G3 aprovado, mesma voz e trilha) —
 (Decode/Issue)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha) —
 **G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP03.md](../docs/AUDIT_G4_EP03.md)). O **EP04
 (Execute)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha) —
-**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP04.md](../docs/AUDIT_G4_EP04.md)). Os episódios
-05–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
+**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP04.md](../docs/AUDIT_G4_EP04.md)). O **EP05
+(Hazards e Forwarding)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha,
+traços T1 e T2 `hazards`) — **G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP05.md](../docs/AUDIT_G4_EP05.md)).
+Os episódios 06–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
 
 A especificação é a documentação; este código a segue:
 

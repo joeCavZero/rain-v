@@ -16,6 +16,7 @@
 //   vvp -n /tmp/trace.out +cycles=19 +frontend                    (T1 + front-end, EP02)
 //   vvp -n /tmp/trace.out +cycles=19 +decode                      (T1 + decode/issue, EP03)
 //   vvp -n /tmp/trace.out +cycles=19 +execute                     (T1 + execute/recuperação, EP04)
+//   vvp -n /tmp/trace.out +hex=inputs/cpu/hazards.hex +cycles=40 +forward   (T2 + forwarding, EP05)
 //
 // +frontend acrescenta, logo após cada linha "T", uma linha "X" com o estado
 // interno do front-end (fila, consulta BTB/contador, corte do grupo, PC,
@@ -36,6 +37,14 @@
 // (branch_recovery: lane_mispredict, commit_mask, lane vencedora, PC correto,
 // erro de direção), o registrador EX/MEM (rd, reg_write, result) e o banco
 // x0..x15. Só leitura, mesma borda de descida; vetores em BINÁRIO (X bit a bit).
+//
+// +forward acrescenta, por último, uma linha "F" com as 8 fontes de escrita em
+// voo montadas em central_processing_unit.v (source_write, source_has_data,
+// source_rd, source_data, superseded, pending_source), as pendências da
+// hazard_detection_unit (pending_rs1/rs2), os acertos do forwarding_unit
+// (hit_rs1/hit_rs2), as leituras do banco (bank_read), os operandos que saem
+// do mux (rs1_values/rs2_values), o banco inteiro x0..x31 e as palavras
+// 64..71 da RAM de dados (0x100–0x11C). Só leitura, mesma borda de descida.
 `timescale 1ns/1ps
 module trace_tb;
 reg clk=0, reset=1; always #5 clk=~clk;
@@ -43,7 +52,7 @@ wire [31:0] fetch_pc; wire [3:0] retire_valid; wire [127:0] retire_pc;
 wire [31:0] perf_cycles, perf_retired, perf_branches, perf_correct_predictions;
 wire [31:0] perf_mispredicts, perf_squashed, perf_stall_cycles, perf_empty_cycles, perf_redirects;
 central_processing_unit #(.IMEM_WORDS(256)) dut(.*);
-reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode, execute;
+reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode, execute, forward;
 initial begin
     #1;
     for (i = 0; i < 256; i = i + 1) dut.memory.ram.mem[i] = 32'b0;   // como cpu_program_tb.v:67
@@ -65,6 +74,7 @@ initial begin
     frontend = $test$plusargs("frontend");
     decode = $test$plusargs("decode");
     execute = $test$plusargs("execute");
+    forward = $test$plusargs("forward");
     repeat (2) @(posedge clk);
     #1 reset = 0;
     for (c = 0; c < ncyc; c = c + 1) begin
@@ -131,6 +141,25 @@ initial begin
                  dut.registers.registers[6], dut.registers.registers[5], dut.registers.registers[4],
                  dut.registers.registers[3], dut.registers.registers[2], dut.registers.registers[1],
                  dut.registers.registers[0]});
+        if (forward)
+            // Fontes 0..7 (fonte 0 nos bits baixos), lanes 3..0 nos bits altos; banco x31..x0; RAM 71..64.
+            $display("F c=%0d swr=%b shd=%b srd=%b sdat=%b sup=%b psrc=%b prs1=%b prs2=%b hit1=%b hit2=%b bank=%b v1=%b v2=%b regs=%b dm=%b",
+                c, dut.source_write, dut.source_has_data, dut.source_rd, dut.source_data,
+                dut.superseded, dut.pending_source, dut.pending_rs1, dut.pending_rs2,
+                dut.forwarding.hit_rs1, dut.forwarding.hit_rs2, dut.bank_read, dut.rs1_values, dut.rs2_values,
+                {dut.registers.registers[31], dut.registers.registers[30], dut.registers.registers[29],
+                 dut.registers.registers[28], dut.registers.registers[27], dut.registers.registers[26],
+                 dut.registers.registers[25], dut.registers.registers[24], dut.registers.registers[23],
+                 dut.registers.registers[22], dut.registers.registers[21], dut.registers.registers[20],
+                 dut.registers.registers[19], dut.registers.registers[18], dut.registers.registers[17],
+                 dut.registers.registers[16], dut.registers.registers[15], dut.registers.registers[14],
+                 dut.registers.registers[13], dut.registers.registers[12], dut.registers.registers[11],
+                 dut.registers.registers[10], dut.registers.registers[9], dut.registers.registers[8],
+                 dut.registers.registers[7], dut.registers.registers[6], dut.registers.registers[5],
+                 dut.registers.registers[4], dut.registers.registers[3], dut.registers.registers[2],
+                 dut.registers.registers[1], dut.registers.registers[0]},
+                {dut.memory.ram.mem[71], dut.memory.ram.mem[70], dut.memory.ram.mem[69], dut.memory.ram.mem[68],
+                 dut.memory.ram.mem[67], dut.memory.ram.mem[66], dut.memory.ram.mem[65], dut.memory.ram.mem[64]});
     end
     $finish;
 end
