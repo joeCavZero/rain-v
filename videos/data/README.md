@@ -8,6 +8,7 @@ consomem. Nada aqui é escrito à mão.
 | `t1_canonical.json` | T1, ROM de `tests/central_processing_unit_tb.v:43-56` (gravada em `program`) | 0–18 | `2d61cd6` | cronograma `at(...)` do testbench (ciclos 0–18, `--check-tb`); tabela de [reference-traces.md §1.1](../../docs/videos/reference-traces.md#11-tabela-ciclo-a-ciclo) (`tests/test_data.py`); desmontagem da ROM = tabela do programa (`tests/test_traces.py`) |
 | `t1_frontend.json` | T1 (mesma ROM) + grupos `x_*` do front-end (tracer `+frontend`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json`; `--check-tb`; estados do preditor/BTB de [reference-traces.md §1.3](../../docs/videos/reference-traces.md#13-estado-do-preditor-e-do-btb-para-o-blt-pc-0x30) e linha F do EP02 (`tests/test_ep02_data.py`) |
 | `t1_decode_issue.json` | T1 (mesma ROM) + `x_*` do front-end + grupos `x_decode`/`x_issue` (tracer `+frontend +decode`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json` e `x_*` do front-end a `t1_frontend.json`; `--check-tb`; Tabela F do EP03; o JSON é igual a uma simulação nova do RTL (`tests/test_ep03.py`); conferências do `issue_unit` no carregamento (`rainv.utils.decode_issue`) |
+| `t1_execute.json` | T1 (mesma ROM) + `x_*` do front-end e de decode/issue + grupos `x_exec`/`x_recovery`/`x_mem`/`x_regs` (tracer `+frontend +decode +execute`) | 0–18 | `2d61cd6` | grupos comuns **idênticos** a `t1_decode_issue.json`; `--check-tb`; caso `kill_mask = 1100` e penalidade do EP04; o JSON é igual a uma simulação nova do RTL (`tests/test_ep04.py`); conferências de ALU, `wb_sel`, recuperação e escrita no carregamento (`rainv.utils.execute`) |
 | `t4_benchmark.json` | T4: programas `independent` e `raw_chain` de `tests/cpu_program_tb.v` (`+program=<nome>`) | totais | `2d61cd6` | linha `PASS` do próprio testbench (exigida pelo extrator); `ipc` = `retired / cycles` (`tests/test_data.py`); valores de [reference-traces.md](../../docs/videos/reference-traces.md) |
 
 ## Regras
@@ -36,6 +37,8 @@ videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --frontend --out videos/data/t1_frontend.json
 videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --frontend --decode --out videos/data/t1_decode_issue.json
+videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
+    --cycles 19 --check-tb --frontend --decode --execute --out videos/data/t1_execute.json
 videos/.venv/bin/python videos/tools/extract_benchmark.py --out videos/data/t4_benchmark.json
 ```
 
@@ -160,3 +163,32 @@ comparações `j < l` recalculadas pela fórmula de `dependency_checker.v`
 têm OU igual a `issue.raw_group`; o prefixo das candidatas prontas é igual
 a `x_issue.consumed`; `consumed & ~illegal` é igual a `issue.valid`; a
 soma é `x_issue.count`; a palavra decodificada é a da ROM.
+
+### Extensões de execute (`--execute`, EP04)
+
+Linha "E" do tracer (`+execute`), lida por hierarquia na mesma borda de
+descida; nenhum sinal é forçado e `src/` não muda. Os arquivos sem
+`--execute` saem byte a byte iguais aos anteriores. Listas por lane
+`[L0, L1, L2, L3]` (L0 = mais antiga).
+
+| Grupo.campo | Tipo | Sinal RTL (`dut.`…) |
+| --- | --- | --- |
+| `x_exec.instruction` | lanes u32 | `ex_instruction` (registrador ID/EX) |
+| `x_exec.alu_op`, `.wb_sel`, `.branch_type` | lanes int | `ex_alu_op` (0 ADD … 13 MULHU), `ex_wb_sel` (2 = PC+4, 3 = imediato), `ex_branch_type` (1 BEQ … 8 JALR) |
+| `x_exec.immediate`, `.rs1_value`, `.rs2_value` | lanes u32 | `ex_immediate`, `ex_rs1_value`, `ex_rs2_value` |
+| `x_exec.rd`, `.reg_write` | lanes | `ex_rd`, `ex_reg_write` |
+| `x_exec.predicted_taken`, `.predicted_target` | lanes | `ex_predicted_taken`, `ex_predicted_target` (a previsão do Fetch, levada pela fila) |
+| `x_exec.operand_a`, `.operand_b`, `.alu_result` | lanes u32 | `execution.LANE[i].lane.operand_a/operand_b/alu_result` |
+| `x_exec.target` | lanes u32 | `ex_lane_target` (alvo calculado pela branch unit) |
+| `x_exec.effective` | lanes bool | `ex_effective` = `ex_valid & ~kill_mask` (`central_processing_unit.v:252`) |
+| `x_recovery.lane_mispredict`, `.commit_mask` | lanes bool | `fe.branch_ctrl.recovery.lane_mispredict`, `.commit_mask` |
+| `x_recovery.mispredict_lane`, `.correct_pc`, `.direction_error` | int / u32 / bool | `recovery.mispredict_lane`, `.correct_pc`, `.direction_error` |
+| `x_mem.rd`, `.reg_write`, `.result` | lanes | `mem_rd`, `mem_reg_write`, `mem_result` (registrador EX/Mem) |
+| `x_regs` | 16 × u32 | `registers.registers[0..15]` (estado do banco no ciclo) |
+
+`rainv.utils.execute.ExecuteTrace` confere em cada ciclo: a ALU
+recalculada (14 operações) é igual a `alu_result`; `ex.result` é a
+seleção por `wb_sel`; `lane_mispredict` recalculado da previsão e do
+resultado real; `mispredict`; `kill_mask` = lanes mais jovens que um erro;
+`effective` = `valid & ~kill`; lane vencedora e PC correto;
+`mem.valid` do ciclo seguinte = `effective`; nenhuma escrita sem lane válida.

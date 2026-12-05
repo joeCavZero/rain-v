@@ -19,6 +19,11 @@ Os grupos padrão saem idênticos aos do traço sem a opção.
 (entradas e saídas do ``issue_unit``), lidos da linha "D" do tracer
 (``+decode``, EP03). Também não altera os grupos padrão.
 
+``--execute``: acrescenta ``x_exec`` (registrador ID/EX e as 4 lanes),
+``x_recovery`` (``branch_recovery``), ``x_mem`` (registrador EX/MEM) e
+``x_regs`` (banco x0..x15), lidos da linha "E" do tracer (``+execute``,
+EP04). Também não altera os grupos padrão.
+
 ``--check-tb`` (só T1): compara ``retire.valid``/``retire.pc`` de cada ciclo
 com o cronograma de ``tests/central_processing_unit_tb.v`` — conferência
 obrigatória do tracer (technical-validation.md §3). Falha = tracer errado.
@@ -162,6 +167,36 @@ def parse_decode(line: str) -> tuple[int, dict]:
     }
 
 
+REGS_TRACED = 16
+
+
+def parse_execute(line: str) -> tuple[int, dict]:
+    """Linha "E" do tracer → x_exec / x_recovery / x_mem / x_regs (central_processing_unit.v, execution_lane.v,
+    branch_recovery.v, register_bank.v). Listas por lane [L0..L3]; vetores lidos bit a bit (X → None)."""
+    kv = dict(item.split("=", 1) for item in line.split()[1:])
+
+    def words(key, width):
+        b = bin_bits(kv[key], width * LANES)
+        return [bits_field(b, lane * width, width) for lane in range(LANES)]
+
+    regs = bin_bits(kv["regs"], 32 * REGS_TRACED)
+    mpl = kv["mpl"]
+    return int(kv["c"]), {
+        "x_exec": {"instruction": words("exw", 32), "alu_op": words("aop", 5), "wb_sel": words("wbs", 2),
+                   "branch_type": words("bty", 4), "immediate": words("imm", 32),
+                   "rs1_value": words("r1v", 32), "rs2_value": words("r2v", 32), "rd": words("exrd", 5),
+                   "reg_write": lanes_bits(kv["exrw"]), "predicted_taken": lanes_bits(kv["ptk"]),
+                   "predicted_target": words("ptg", 32), "operand_a": words("opa", 32),
+                   "operand_b": words("opb", 32), "alu_result": words("alur", 32), "target": words("ltg", 32),
+                   "effective": lanes_bits(kv["eff"])},
+        "x_recovery": {"lane_mispredict": lanes_bits(kv["lmp"]), "commit_mask": lanes_bits(kv["cmt"]),
+                       "mispredict_lane": scalar_bin(mpl), "correct_pc": scalar_bin(kv["cpc"]),
+                       "direction_error": _bool(kv["dir"])},
+        "x_mem": {"rd": words("memrd", 5), "reg_write": lanes_bits(kv["memrw"]), "result": words("memres", 32)},
+        "x_regs": [bits_field(regs, 32 * r, 32) for r in range(REGS_TRACED)],
+    }
+
+
 def _bool(s: str):
     return None if _unknown(s) else s == "1"
 
@@ -172,7 +207,7 @@ def _git(*args: str) -> str:
 
 
 def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
-             decode: bool = False) -> tuple[list[str], str]:
+             decode: bool = False, execute: bool = False) -> tuple[list[str], str]:
     sources = sorted(str(p) for p in (ROOT / "src").glob("*.v"))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "trace.out"
@@ -185,6 +220,8 @@ def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
             cmd.append("+frontend")
         if decode:
             cmd.append("+decode")
+        if execute:
+            cmd.append("+execute")
         res = subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True, text=True)
     version = subprocess.run(["iverilog", "-V"], capture_output=True, text=True).stdout.splitlines()[0]
     return res.stdout.splitlines(), version
@@ -252,9 +289,11 @@ def main() -> int:
     ap.add_argument("--check-tb", action="store_true", help="conferir T1 contra o testbench da CPU")
     ap.add_argument("--frontend", action="store_true", help="acrescentar os grupos x_* do front-end (EP02)")
     ap.add_argument("--decode", action="store_true", help="acrescentar x_decode/x_issue (decode/issue, EP03)")
+    ap.add_argument("--execute", action="store_true",
+                    help="acrescentar x_exec/x_recovery/x_mem/x_regs (execute e recuperação, EP04)")
     args = ap.parse_args()
 
-    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode)
+    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode, args.execute)
     cycles = [parse_line(l) for l in lines if l.startswith("T ")]
     if args.frontend:
         extra = dict(parse_frontend(l) for l in lines if l.startswith("X "))
@@ -264,6 +303,10 @@ def main() -> int:
         dec = dict(parse_decode(l) for l in lines if l.startswith("D "))
         for rec in cycles:
             rec.update(dec[rec["cycle"]])
+    if args.execute:
+        exe = dict(parse_execute(l) for l in lines if l.startswith("E "))
+        for rec in cycles:
+            rec.update(exe[rec["cycle"]])
     program = []
     for l in lines:
         if l.startswith("R "):
@@ -286,6 +329,10 @@ def main() -> int:
             **({"decode_extensions": "x_decode, x_issue (tracer +decode; leitura hierárquica de "
                                      "decoded_*, rs*_resolved, issue.pending_block, issue.consumed, "
                                      "issue_count, dependencies.waw_bits)"} if args.decode else {}),
+            **({"execute_extensions": "x_exec, x_recovery, x_mem, x_regs (tracer +execute; leitura hierárquica "
+                                      "de ex_*, execution.LANE[i].lane.operand_a/operand_b/alu_result, "
+                                      "ex_lane_target, ex_effective, fe.branch_ctrl.recovery.*, mem_rd/"
+                                      "mem_reg_write/mem_result e registers.registers[0..15])"} if args.execute else {}),
         },
         "program": program,
         "cycles": cycles,

@@ -33,8 +33,8 @@ def test_script_loads_and_matches_manifest(script):
     assert script.voice.engine == "piper" and script.voice.model == "pt_BR-cadu-medium"
     assert script.language == "pt-BR" and len(script.lines) >= 15
     assert {ln.scene for ln in script.lines} == set(range(1, 9))  # toda cena tem narração
-    for ep_ in manifest.load().episodes.values():  # 04–07 continuam sem áudio
-        if ep_.number not in ("01", "02", "03"):
+    for ep_ in manifest.load().episodes.values():  # 05–07 continuam sem áudio
+        if ep_.number not in ("01", "02", "03", "04"):
             assert ep_.audio is None
 
 
@@ -212,7 +212,7 @@ def test_cli_narration_checks_without_regenerating(script, takes):
 
 
 def test_cli_narration_refuses_episode_without_audio():
-    r = run_tool("narration", "04")
+    r = run_tool("narration", "05")
     assert r.returncode == 1 and "não tem áudio" in r.stderr
 
 

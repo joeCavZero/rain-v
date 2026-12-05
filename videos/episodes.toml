@@ -68,10 +68,17 @@ audio = "videos/audio/ep03/audio.toml"
 [episodes.04]
 title = "Execute: quatro ALUs e a hora da verdade"
 storyboard = "docs/videos/episodes/04-execution.md"
-status = "planejado"
-g3 = "pendente"
+visual_spec = "docs/videos/episodes/04-execute-visual.md"
+module = "rainv.scenes.ep04_execute"
+scene_class = "Ep04Execute"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP04.md"
 g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP04.md"
 duration_s = 90
+data = ["videos/data/t1_execute.json"]
+audio = "videos/audio/ep04/audio.toml"
 
 [episodes.05]
 title = "Hazards e Forwarding"

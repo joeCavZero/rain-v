@@ -11,10 +11,29 @@
       "sentence_silence": 0.22,
       "spoken": "Rêin Fáiv, quatro instruções por ciclo.",
       "file": "01a.wav",
-      "sha256": "be4932cfd1e22e2d1ec715cab598a690619c71267855ad5061e0d3c20b549c6a",
-      "duration": 2.714,
+      "sha256": "e1bb4b1bef0de958ed5f0054589c7133e35bbf7a39dde81601713084f531d9e9",
+      "duration": 2.6242,
       "sample_rate": 22050,
-      "generated": "2026-12-05T00:35:34+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "110214bcda3ad8e2cee22188e50e70a2b9e41aabafcb2ded6bf0e10310cb3ba7",
+      "cache_hit": true,
+      "generated": "2026-12-05T21:24:36+00:00"
     },
     "02a": {
       "fingerprint": "338a6cb1724a170b3ecde4c5822592ab68417c1d690cd1b1d1b2a6b9696abb26",
@@ -27,10 +46,29 @@
       "sentence_silence": 0.22,
       "spoken": "Numa CPU escalar, as instruções passam uma de cada vez.",
       "file": "02a.wav",
-      "sha256": "a477928f9c5e5b858c038ee400b0287569687d70794342cf69075c26ec33276e",
-      "duration": 3.5222,
+      "sha256": "b935596cc4bbff4b41a361571f9e2fd4862fba539cd936d931563b516ccca51a",
+      "duration": 3.5521,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:00+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "795db04af89b63a05810cf5ad40a159fc23f79d3535682cda0523b0c8abddc7b",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:37+00:00"
     },
     "02b": {
       "fingerprint": "d7f84b791dea5b6e366a07385ab9c1d66f3281ef22e78c09bc7a57ba80199e65",
@@ -43,10 +81,29 @@
       "sentence_silence": 0.22,
       "spoken": "Quatro instruções, quatro ciclos.",
       "file": "02b.wav",
-      "sha256": "d38cb207a02519c60482c84f959851ef7c762a959755b602758b535fb0f554b1",
+      "sha256": "88933923033ca55f9ad051b6781f294fe03b2a53b0b0275d373a4a0b3cee8832",
       "duration": 2.3748,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:00+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "cff16a0935c14d637231dd62c9fb66b4fe9e9e3f1c1d353e791014b804aaf737",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:37+00:00"
     },
     "03a": {
       "fingerprint": "418606f0c7562e73e83e9087066cbfec66b0a04473bc5659b35396381dd99bb4",
@@ -59,10 +116,29 @@
       "sentence_silence": 0.22,
       "spoken": "O Rêin Fáiv é superescalar: tem quatro lêins.",
       "file": "03a.wav",
-      "sha256": "a6b56e084b1cf39c9b13bbee832f104f547991df59381ae686473122e49bc274",
-      "duration": 3.2129,
+      "sha256": "c9af57d5d838e2362faf77b5ae95c97d6cd27e9015443d86ff3b30032766cc88",
+      "duration": 3.1131,
       "sample_rate": 22050,
-      "generated": "2026-12-05T00:35:34+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "5e00b09b3b0eede1df1b6feeeb3e1702cf57e5986c96702fadaa9e8e81d3ee76",
+      "cache_hit": true,
+      "generated": "2026-12-05T21:24:37+00:00"
     },
     "03b": {
       "fingerprint": "c8a9f581c2faed14fd60dc251c7f546ef7e9a5514ac967f9a38ad2b7e8299f67",
@@ -75,10 +151,29 @@
       "sentence_silence": 0.22,
       "spoken": "Até quatro instruções por ciclo.",
       "file": "03b.wav",
-      "sha256": "c234f033386e67cf05fb36d3c4b108b851e72773438475bbe9a390661d94305a",
-      "duration": 2.0555,
+      "sha256": "cb812e35cd20d94d14cf5fe914ade5b5c502a5c66f6d72cf2c6aeb8f459bccb8",
+      "duration": 1.9956,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:46+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "ec05ce3d35f91b7467b06b90c8860dd6142863d41064c25a169a9840c06cf3cd",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:37+00:00"
     },
     "03c": {
       "fingerprint": "9213dcb27391f71ac773d1fb33be1c131c12b24b40f8be3b9737e410172b77b8",
@@ -91,10 +186,29 @@
       "sentence_silence": 0.22,
       "spoken": "Éle zero guarda sempre a instrução mais antiga.",
       "file": "03c.wav",
-      "sha256": "707a8e0beb79dba18becd159c70d1ec64a86718f802af2adf2258be3775caeb6",
-      "duration": 2.7439,
+      "sha256": "08755322434e261707525588839ba791e1dc827c67c000f8debe229e878bf891",
+      "duration": 2.7639,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:43:38+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "ef4d49efa0e0837fbaa2b7521647c679298d37a0befdbe931819e9c55d2075f4",
+      "cache_hit": true,
+      "generated": "2026-12-05T21:24:37+00:00"
     },
     "04a": {
       "fingerprint": "ebbb840bbaca9d76d8e40a0523e5abdb5cc96a33098707a9b39fdb5adf3e3de0",
@@ -107,10 +221,29 @@
       "sentence_silence": 0.22,
       "spoken": "Primeiro, a busca: quatro por vez.",
       "file": "04a.wav",
-      "sha256": "bbd905e16d192119c87318da00b9dfc32f9241effc35aba7b2aa01c0419ea5d1",
-      "duration": 2.6741,
+      "sha256": "eb932789440156808aea51a1adc81b53476c2f2517ea2b38bafc376c8aedd373",
+      "duration": 2.6641,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:02+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "6d53665cd7c09caf92f2018cd8bbed12944925e75187c24f401b8b02b25f9018",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:37+00:00"
     },
     "04b": {
       "fingerprint": "37d9a6b92971e2ef63277691bd487de27710696db415660be57736099cd6cc8d",
@@ -123,10 +256,29 @@
       "sentence_silence": 0.22,
       "spoken": "A fila guarda até oito.",
       "file": "04b.wav",
-      "sha256": "fd4d0515d71f54ac6c0fbd74a51f08dc7589abac452e38f8e1f5c5cce1637b04",
-      "duration": 1.5566,
+      "sha256": "f863140dd31e89d5dfb2359f4f42768fe487af9c7072e55b900d2f92d1bcfa88",
+      "duration": 1.6165,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:02+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "c28ce1d2d27a46c6438434001821c41748d2547bc4300459d749ea128e86c051",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:38+00:00"
     },
     "04c": {
       "fingerprint": "056879bdba8c71299a5e056989addc5387c33802c3d4e31f0a05e96ac891d76b",
@@ -139,10 +291,29 @@
       "sentence_silence": 0.22,
       "spoken": "Depois, decide quem pode seguir.",
       "file": "04c.wav",
-      "sha256": "67cee480dea2da9955cf41018c3f8eadf754996f6a5144c7cefd3744712b324e",
-      "duration": 2.2351,
+      "sha256": "7cd75bbc68258247e57deb24b0b4feadfd5815b76f1d99d1f661bec7261169f4",
+      "duration": 2.1653,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:02+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "c885d461a6c499977c2cbab2792acf8eb21562c54dd6bfe4e06629895e885ea8",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:38+00:00"
     },
     "04d": {
       "fingerprint": "19b676c42cd1aa26cdde03edaf7218be4689738d451f4125168172a15331309a",
@@ -155,10 +326,29 @@
       "sentence_silence": 0.22,
       "spoken": "A execução calcula e resolve desvios.",
       "file": "04d.wav",
-      "sha256": "6a2798aa1636fbfa53c56af358419e62a0002e212286abd8f53b80080cc68d44",
-      "duration": 2.7639,
+      "sha256": "9c1253b6b1d19338140cf2e6fa8bee0f92a45e0ed4d338a0e4c56e31746921d8",
+      "duration": 2.734,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:02+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "81c6255ebeeb9537617cf8ca6dffb24f32a627a177e07faf7b98910a12f84b2f",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:38+00:00"
     },
     "04e": {
       "fingerprint": "185116e42c469b19976582fdebaacf8ec7ebfb92df8e4ab78e05a9746ffb084e",
@@ -171,10 +361,29 @@
       "sentence_silence": 0.22,
       "spoken": "Por fim, memória e registradores.",
       "file": "04e.wav",
-      "sha256": "3ed64bebd4eac88458e33b4f67811f76acff9d30d56f44cd5551a0dc0c249d50",
-      "duration": 2.7739,
+      "sha256": "cd7505696e2b52934dd5892f3cd8577c1b069459d39874d52cf91ced50f67db0",
+      "duration": 2.7839,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:03+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "a3a9789ca75bac0b84752752c91ab793e4bbe021cb65c358c30481d9947e5ad3",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:38+00:00"
     },
     "04f": {
       "fingerprint": "65ad38aaa250486369316d379d6b01f5ab66cd24e68c9d443ebabc17681c44c9",
@@ -187,10 +396,29 @@
       "sentence_silence": 0.22,
       "spoken": "Quatro estágios, e uma fila.",
       "file": "04f.wav",
-      "sha256": "d3f7860cf7edff5686fa3df37077daa3065691e98bafc2ae1d710d72254a766f",
-      "duration": 2.1852,
+      "sha256": "cd8066c8a03b8e523b901801e7e74638964d73655628b210bed3e1a35ad273b6",
+      "duration": 2.2351,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:03+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "df95d30c43834b908d3623a337e7fca4569ac6112c319d9d35d0986c430ba8b5",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:39+00:00"
     },
     "05a": {
       "fingerprint": "0afe25c128d9780971feb5e1f0cefe55eb73dc8f429294d649e59b9f16749750",
@@ -203,10 +431,29 @@
       "sentence_silence": 0.22,
       "spoken": "Agora, um programa real, ciclo a ciclo.",
       "file": "05a.wav",
-      "sha256": "1b780820693c9bd7cbffada54f80bf20e7b1033b55d1070abf1d5c82558c4396",
+      "sha256": "e17a240db6b60b956f14247a471ad8854fe39f85ca0afc45c9dd91a2e86f7e32",
       "duration": 3.0632,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:47+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "e53626d2ae2d18e85dbc69897381b5b1266c9ea2f6a461f02ac5f899042f6f9e",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:39+00:00"
     },
     "05b": {
       "fingerprint": "43a80783f6b8abf548ee89a377b13ae4adca531c024b9925c723f86765f0d14c",
@@ -219,10 +466,29 @@
       "sentence_silence": 0.22,
       "spoken": "Na execução, surgem os resultados.",
       "file": "05b.wav",
-      "sha256": "1be531974c39fc1c7ee018726681954f7f9b97ca4aeb36f3509f0b95dfdb9bef",
-      "duration": 2.7839,
+      "sha256": "28ff4c405b25565cf538775828a71a9b8ba485d9ce260019eec8f2d402360889",
+      "duration": 2.6941,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:47+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "ebfea490f26a2cec670a01e59b593cac396d08e0252f056a0334506d3dafb622",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:39+00:00"
     },
     "05c": {
       "fingerprint": "28536688843b4772bc9710f7a132e5db2d44bd0ebba355371c1d69a2abd85928",
@@ -235,10 +501,29 @@
       "sentence_silence": 0.22,
       "spoken": "No ciclo três, as quatro terminam juntas.",
       "file": "05c.wav",
-      "sha256": "d0a65eebf9b6ad30f342f170b6b9a24342947d196d3ee2f658de088c07a02603",
-      "duration": 2.9435,
+      "sha256": "167cff9075a95ffd3b1c95c9fc6f6a93da2d2884f17170c8e7e3759d8bc2f562",
+      "duration": 2.9335,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:04+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "ef5d6106ab6357d9317faf4c0f10ea3e07eabb65876281e889d840bc79ef8cef",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:39+00:00"
     },
     "05d": {
       "fingerprint": "2bd66d5e225cfe012fd1e537f4a065b4493651e365efb328aab6136949882cc4",
@@ -251,10 +536,29 @@
       "sentence_silence": 0.22,
       "spoken": "Terminar é aposentar: o resultado vira estado da CPU.",
       "file": "05d.wav",
-      "sha256": "159ea8606c08144e5d8142db7acbcfa4966ba30ed6a86be5a307c00fd890ca85",
-      "duration": 3.4823,
+      "sha256": "10c52e2eaa447e59b1dda2b68ce6c470003750cc0b7792bec41765a7ae73e3a9",
+      "duration": 3.4922,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:43:38+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "1aa4a79c1cb938ea1bcbc62011dc49712d4dcece158ff3af35672030369ac587",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:40+00:00"
     },
     "06a": {
       "fingerprint": "885dd64eb1052444dff38ace220562b2cbcb4a4326a3952a54af63ce445d71ac",
@@ -267,10 +571,29 @@
       "sentence_silence": 0.22,
       "spoken": "A segunda precisa do x5.",
       "file": "06a.wav",
-      "sha256": "2873dd0f99a79ab78988497ada07fb29677dc49e9814c9579e4abe73e8beaf05",
-      "duration": 2.1154,
+      "sha256": "5a7380162bcee9c2521b858993a804fecf5fee90bf63422e3c8258cd7eac22f5",
+      "duration": 2.0954,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:04+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "89e054b6cf76e4d1753bd7921442fea89ab06593ce8f7d3ebec788a288fd0d40",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:40+00:00"
     },
     "06b": {
       "fingerprint": "80d0054af878b60bc0b3396aad1ff9b2df8ecf8927edab2cad9fb10d833d2f4d",
@@ -283,10 +606,29 @@
       "sentence_silence": 0.22,
       "spoken": "Ela e as seguintes esperam.",
       "file": "06b.wav",
-      "sha256": "3c938cb5fe15ce23f47cf245c316b91b3a645faaf06d0465e97020289cf2961b",
-      "duration": 1.8959,
+      "sha256": "e721b9278106324702112035a3d30a0e13db510cbc0a8387d82a7a6e80ac5eb1",
+      "duration": 1.9258,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:47+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "c1ded2ad807ec5ae7678af453e84c097a95ccfc05cfa4ecbadb39e0aa5bb5790",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:40+00:00"
     },
     "06c": {
       "fingerprint": "19b62d1c880c88bc4a36eaae696f361c84e1a3d8e9377d2934a11b991d0257f2",
@@ -299,10 +641,29 @@
       "sentence_silence": 0.22,
       "spoken": "Apenas a primeira avança: execução em ordem, sem ultrapassagens.",
       "file": "06c.wav",
-      "sha256": "6e89fdaff33e539232032321a8a574b267e088781e7b82c0a0ae0993fde9628b",
-      "duration": 4.5199,
+      "sha256": "467cf6997490ed8aabc2d5714fd76af9af0d2d0a9a7a45b5ef60e71b59b0ef9c",
+      "duration": 4.5598,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:42:16+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "f90976fd7839e784249a075e657892f8a043a25e5ad8b60ead0a29fa552fca12",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:41+00:00"
     },
     "07a": {
       "fingerprint": "5a3df013afc665edd38fbe05f10060b9562c6423422a71b5c3d0df635ca91da1",
@@ -315,10 +676,29 @@
       "sentence_silence": 0.22,
       "spoken": "IPC: instruções concluídas por ciclo, no máximo quatro.",
       "file": "07a.wav",
-      "sha256": "22a3be345fe5817e28e2d52fc51b0802dab0f55c21988d1aafefd9a37a2f6dea",
-      "duration": 4.1807,
+      "sha256": "b33575ede139e86cf305e41b3fe707250a19152760f6f4fd71857f8c50874d23",
+      "duration": 4.2805,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:38:01+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "deeb5990b08b3d12b622e3acd78e032f144139ec6c4f53e1e7c3152baa5df3d9",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:41+00:00"
     },
     "07b": {
       "fingerprint": "fdbca5abf3eb550fd7476abae1fb19e32f5780c5d75b82a5c4605750de0298b1",
@@ -331,10 +711,29 @@
       "sentence_silence": 0.22,
       "spoken": "Sem dependências, quase quatro. Numa cadeia, menos de um.",
       "file": "07b.wav",
-      "sha256": "35d9c9ee3e8224601cc9a8444929272a941e379f7ba8e4d1ad2bb9869df9b5a1",
-      "duration": 4.2505,
+      "sha256": "3912020b4cdbeb25ba2c6c9ab7712c46db69ea331235f4bb082d2427d9641c65",
+      "duration": 4.3004,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:07+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "a3b1d6d8a47335d9344236497de427ccf7c01a27119252ca3eca232c14f9d97b",
+      "cache_hit": false,
+      "generated": "2026-12-05T21:24:41+00:00"
     },
     "08a": {
       "fingerprint": "8bf690ae8243dd79ddac4ce0e3fee63e6735dd6af2cdf1070ba23a1655ee5a8f",
@@ -347,10 +746,29 @@
       "sentence_silence": 0.22,
       "spoken": "Quatro lêins, quatro estágios, sempre em ordem.",
       "file": "08a.wav",
-      "sha256": "45a87deb7f6648a443baaf998449a5cb6d0921e7a902104560e147ed05157e0e",
-      "duration": 3.602,
+      "sha256": "feadd22216f452e36f8ca30da58eed02087506b62909486f7255bca379f23921",
+      "duration": 3.5222,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:07+00:00"
+      "origin": {
+        "provider": "piper",
+        "kind": "local",
+        "paid": false,
+        "version": "1.9.0",
+        "voice": "pt_BR-cadu-medium",
+        "model": "",
+        "language": "pt-BR",
+        "speed": 1.0,
+        "style": "",
+        "options": {
+          "length_scale": 1.08,
+          "noise_scale": 0.5,
+          "noise_w": 0.333,
+          "sentence_silence": 0.22
+        }
+      },
+      "cache_key": "3b7318406c562db779ffb727dc7032026fc2acfb6b5244be0ddd17151520b775",
+      "cache_hit": true,
+      "generated": "2026-12-05T21:24:41+00:00"
     }
   },
   "episode": "01",

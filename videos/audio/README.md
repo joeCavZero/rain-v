@@ -67,7 +67,7 @@ de vozes está em
 
 | `engine` | Tipo | Credencial (variável de ambiente) | Estilo (`style`) | Situação |
 | --- | --- | --- | --- | --- |
-| `piper` | local | — | não | voz R da série (EP01, EP02, EP03) |
+| `piper` | local | — | não | voz R da série (EP01, EP02, EP03, EP04) |
 | `kokoro` | local (CPU) | — | não | amostras A e B geradas; `pip install -e ".[kokoro]"` + modelos abaixo |
 | `google` | nuvem, cota/pago | `GOOGLE_TTS_API_KEY` | só com `model` Gemini-TTS | adaptador pronto, nunca chamado de verdade |
 | `openai` | nuvem, pago | `OPENAI_API_KEY` | sim (`instructions`) | adaptador pronto, nunca chamado de verdade |

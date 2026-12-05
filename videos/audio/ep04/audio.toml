@@ -1,0 +1,265 @@
+# Áudio do EP04 — fonte versionável: narração (texto, tempos, voz), trilha e mixagem.
+#
+# Documento humano correspondente: docs/videos/episodes/04-execute-narration.md
+# (a tabela entre os marcadores é regenerada por `produce.py narration 04`).
+#
+# Cada fala:
+#   id       identificador estável (nome do WAV em voice/)
+#   scene    cena do roteiro (04-execution.md)
+#   start    início absoluto (s), ancorado em um evento de 04-execute-visual.md
+#   anchor   o evento visual que a fala acompanha (e o seu tempo)
+#   end_by   limite de sincronização: a fala precisa terminar até aqui
+#            (próximo evento que ela não pode atravessar, ou fim da cena)
+#   visible  texto que está na tela durante a fala (referência)
+#   text     texto narrado (grafia normal; o léxico abaixo ajusta a pronúncia)
+#   pace     opcional: length_scale só desta fala (padrão: [voice].length_scale)
+
+[narration]
+episode = "04"
+language = "pt-BR"
+storyboard = "docs/videos/episodes/04-execution.md"
+visual_spec = "docs/videos/episodes/04-execute-visual.md"
+doc = "docs/videos/episodes/04-execute-narration.md"
+# folga mínima entre o fim de uma fala e o início da seguinte (respiração)
+min_gap = 0.35
+
+# Voz da série: ESCOLHIDA pelo responsável em 2026-12-05 (voz "R" da comparação
+# da Fase 7, docs/videos/narration-voice-comparison.md). Kokoro (A, B) e os
+# motores de nuvem ficam como infraestrutura experimental; não troque o motor
+# sem nova escolha humana (trocar regera todas as falas aprovadas).
+[voice]
+engine = "piper"
+model = "pt_BR-cadu-medium"
+# Piper: length_scale > 1 desacelera; 1,0 é o padrão do modelo.
+length_scale = 1.08
+noise_scale = 0.5
+noise_w = 0.333
+# silêncio inserido entre frases de uma mesma fala (s)
+sentence_silence = 0.22
+
+# Pronúncia: o léxico da SÉRIE (audio/lexicon.toml) vale para todos os
+# episódios — RAIN-V é sempre "Rain Five" (TTS: "Rêin Fáiv"). Aqui ficam só
+# ajustes deste episódio: "grafia" = "texto ao TTS" ou tabela completa.
+[lexicon]
+# (vazio) Os sinais do RTL (kill_mask, ex_valid, wb_sel) e os PCs em hexadecimal não
+# são falados: a narração diz "anuladas", "a busca", "o alvo", "a unidade de desvio".
+
+# Trilha: composição original do projeto, sintetizada por código
+# (src/rainv/audio/music.py). Para usar uma faixa de terceiros, troque por
+#   file = "audio/music/<arquivo>.wav" + title, author, source, license, url, attribution
+# (todos obrigatórios; a licença precisa permitir uso e distribuição do vídeo).
+[music]
+track = "rainv-estudo"
+
+# Mixagem (dB relativos ao alvo de loudness da narração; EBU R128 via FFmpeg).
+[mix]
+speech_lufs = -16.0      # narração normalizada para este alvo (fala isolada)
+music_open_db = -6.0     # trilha na abertura (cena 1) e no encerramento (cena 8)
+music_body_db = -11.0    # trilha nos respiros das cenas 2–7
+music_duck_db = -19.0    # trilha sob a fala (≈ 15–20 dB abaixo da narração)
+music_open_duck_db = -14.0  # sob a fala da abertura e do encerramento (trilha mais presente)
+duck_attack = 0.30       # s: a trilha começa a baixar antes da fala
+duck_hold = 1.5          # s: pausas menores que isto não levantam a trilha (sem "bombeamento")
+duck_release = 0.70      # s: e volta devagar depois dela
+fade_in = 1.0            # s
+fade_out = 2.0           # s (termina exatamente no fim do vídeo)
+true_peak_max = -1.5     # dBTP do arquivo final
+final_lufs = -16.0       # loudness integrado do áudio final
+
+[[lines]]
+id = "01a"
+scene = 1
+start = 1.05
+anchor = "0,30 — logo, título e subtítulo entram"
+end_by = 3.60
+visible = "RAIN-V · EP 04 · Execute: quatro ALUs e a hora da verdade"
+text = "RAIN-V: a hora da verdade."
+
+[[lines]]
+id = "02a"
+scene = 2
+start = 5.25
+anchor = "5,00 — muxes de operando + legenda 1"
+end_by = 10.80
+visible = "Cada lane: escolhe operandos → ALU → escolhe o resultado."
+text = "Cada lane escolhe dois operandos, faz a conta e escolhe o resultado."
+
+[[lines]]
+id = "02b"
+scene = 2
+start = 11.25
+anchor = "11,00 — branch unit + legenda 2"
+end_by = 16.20
+visible = "Ao lado, a branch unit decide desvios."
+text = "Ao lado, a unidade de desvio decide se o salto acontece."
+
+[[lines]]
+id = "03a"
+scene = 3
+start = 18.45
+anchor = "18,20 — 4 tokens do ciclo 2 + legenda 1"
+end_by = 22.60
+visible = "Ciclo 2: quatro ALUs somam ao mesmo tempo."
+text = "No ciclo dois, as quatro lanes trabalham ao mesmo tempo."
+
+[[lines]]
+id = "03b"
+scene = 3
+start = 23.05
+anchor = "22,80 — os 4 resultados + legenda 2"
+end_by = 25.20
+visible = "x0 + 1 · x0 + 2 · x0 + 3 · x0 + 4"
+text = "Quatro somas juntas."
+
+[[lines]]
+id = "03c"
+scene = 3
+start = 25.65
+anchor = "25,40 — painel da ALU"
+end_by = 29.20
+visible = "arithmetic_logic_unit.v:101-103"
+text = "Cada lane tem a sua unidade de cálculo."
+
+[[lines]]
+id = "04a"
+scene = 4
+start = 30.25
+anchor = "30,00 — tabela e mux de resultado, linha 1"
+end_by = 32.20
+visible = "add, xor, mul… → ALU"
+text = "Nem todo resultado é uma conta."
+
+[[lines]]
+id = "04b"
+scene = 4
+start = 32.55
+anchor = "32,00 — linha lw, sw + legenda 1"
+end_by = 35.90
+visible = "Load e store usam a ALU para calcular o endereço."
+text = "Acessos à memória somam para achar o endereço."
+
+[[lines]]
+id = "04c"
+scene = 4
+start = 36.25
+anchor = "36,00 — linha lui + legenda 2"
+end_by = 39.90
+visible = "JAL guarda PC + 4; LUI guarda o imediato."
+text = "Saltos guardam o endereço de volta."
+
+[[lines]]
+id = "05a"
+scene = 5
+start = 40.85
+anchor = "40,60 — tokens do ciclo 5"
+end_by = 42.70
+visible = "ciclo 5"
+text = "Agora, o ciclo cinco."
+
+[[lines]]
+id = "05b"
+scene = 5
+start = 43.05
+anchor = "42,80 — branch unit da lane 1 + legenda 1"
+end_by = 48.10
+visible = "A branch unit compara rs1 e rs2 e calcula o alvo."
+text = "A unidade de desvio compara os dois registradores e calcula o alvo."
+
+[[lines]]
+id = "05c"
+scene = 5
+start = 48.45
+anchor = "48,20 — legenda 2"
+end_by = 53.20
+visible = "beq x0, x0: sempre tomado → alvo 0x1C + 8 = 0x24"
+text = "Zero é igual a zero: o desvio sempre salta."
+
+[[lines]]
+id = "06a"
+scene = 6
+start = 54.85
+anchor = "54,60 — Previsto (Real em 56,0)"
+end_by = 58.40
+visible = "Previsto: 0x20 · não tomado · BTB vazio"
+text = "A busca tinha apostado que não haveria salto."
+
+[[lines]]
+id = "06b"
+scene = 6
+start = 58.65
+anchor = "57,40 — ≠ e ✕; painel em 58,8"
+end_by = 60.40
+visible = "Previsto: 0x20. Real: 0x24. A previsão errou."
+text = "A previsão errou."
+
+[[lines]]
+id = "06c"
+scene = 6
+start = 60.85
+anchor = "60,60 — coluna kill_mask + legenda 2"
+end_by = 64.00
+visible = "Anula as lanes mais jovens: kill_mask = 1100"
+text = "As lanes depois do desvio são anuladas."
+
+[[lines]]
+id = "06d"
+scene = 6
+start = 64.45
+anchor = "64,20 — fila descartada + legenda 3"
+end_by = 69.20
+visible = "Esvazia a fila e recomeça a busca em 0x24."
+text = "A fila é esvaziada, e a busca recomeça no alvo."
+
+[[lines]]
+id = "06e"
+scene = 6
+start = 69.65
+anchor = "69,40 — tique: L0 e L1 seguem para Mem/WB"
+end_by = 71.80
+visible = "seguem para Mem/WB"
+text = "As outras duas continuam."
+
+[[lines]]
+id = "07a"
+scene = 7
+start = 72.25
+anchor = "72,00 — cartões da instrução anulada"
+end_by = 74.90
+visible = "Em Execute → Resultado calculado → Anulada → Escrita em x8: não"
+text = "A instrução anulada calculou o resultado."
+
+[[lines]]
+id = "07b"
+scene = 7
+start = 75.15
+anchor = "74,80 — banco no estado final + legenda 1 (73,2)"
+end_by = 78.40
+visible = "x8 nunca é escrito: o caminho errado não chega ao estado."
+text = "Mas o registrador oito continua zero."
+
+[[lines]]
+id = "07c"
+scene = 7
+start = 79.70
+anchor = "79,40 — tique 6 → 7: a 2ª bolha em Execute"
+end_by = 81.70
+visible = "Execute: bolha · bolha"
+text = "Dois ciclos ficam vazios."
+
+[[lines]]
+id = "07d"
+scene = 7
+start = 81.90
+anchor = "81,00 — chaves da penalidade + legenda 2"
+end_by = 84.45
+visible = "Custo: a instrução certa chega a Execute 3 ciclos depois."
+text = "A correta chega três ciclos depois."
+
+[[lines]]
+id = "08a"
+scene = 8
+start = 85.25
+anchor = "85,00 — resumo entra"
+end_by = 89.50
+visible = "4 lanes · resultados em paralelo · desvios conferidos em Execute"
+text = "Quatro lanes em paralelo, e desvios conferidos na execução."

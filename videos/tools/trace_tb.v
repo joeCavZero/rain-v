@@ -15,6 +15,7 @@
 //   vvp -n /tmp/trace.out +hex=inputs/cpu/hazards.hex +cycles=40  (T2)
 //   vvp -n /tmp/trace.out +cycles=19 +frontend                    (T1 + front-end, EP02)
 //   vvp -n /tmp/trace.out +cycles=19 +decode                      (T1 + decode/issue, EP03)
+//   vvp -n /tmp/trace.out +cycles=19 +execute                     (T1 + execute/recuperação, EP04)
 //
 // +frontend acrescenta, logo após cada linha "T", uma linha "X" com o estado
 // interno do front-end (fila, consulta BTB/contador, corte do grupo, PC,
@@ -27,6 +28,14 @@
 // de cada lane, rs1/rs2/rd, uses_rs1/uses_rs2/reg_write, illegal,
 // rs*_resolved (forwarding), pending_block, consumed e issue_count, além do
 // WAW informativo do dependency_checker. Mesma borda de descida, só leitura.
+//
+// +execute acrescenta, por último, uma linha "E" com o registrador ID/EX
+// (instrução, alu_op, wb_sel, branch_type, imediato, rs1/rs2, rd, reg_write,
+// previsão levada desde o fetch), as entradas e saídas de cada lane
+// (operand_a/b, alu_result, alvo), ex_effective, a recuperação
+// (branch_recovery: lane_mispredict, commit_mask, lane vencedora, PC correto,
+// erro de direção), o registrador EX/MEM (rd, reg_write, result) e o banco
+// x0..x15. Só leitura, mesma borda de descida; vetores em BINÁRIO (X bit a bit).
 `timescale 1ns/1ps
 module trace_tb;
 reg clk=0, reset=1; always #5 clk=~clk;
@@ -34,7 +43,7 @@ wire [31:0] fetch_pc; wire [3:0] retire_valid; wire [127:0] retire_pc;
 wire [31:0] perf_cycles, perf_retired, perf_branches, perf_correct_predictions;
 wire [31:0] perf_mispredicts, perf_squashed, perf_stall_cycles, perf_empty_cycles, perf_redirects;
 central_processing_unit #(.IMEM_WORDS(256)) dut(.*);
-reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode;
+reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode, execute;
 initial begin
     #1;
     for (i = 0; i < 256; i = i + 1) dut.memory.ram.mem[i] = 32'b0;   // como cpu_program_tb.v:67
@@ -55,6 +64,7 @@ initial begin
     if (!$value$plusargs("cycles=%d", ncyc)) ncyc = 20;
     frontend = $test$plusargs("frontend");
     decode = $test$plusargs("decode");
+    execute = $test$plusargs("execute");
     repeat (2) @(posedge clk);
     #1 reset = 0;
     for (c = 0; c < ncyc; c = c + 1) begin
@@ -98,6 +108,29 @@ initial begin
                 dut.decoded_uses_rs1, dut.decoded_uses_rs2, dut.decoded_reg_write, dut.decoded_illegal,
                 dut.rs1_resolved, dut.rs2_resolved, dut.issue.pending_block, dut.issue.consumed,
                 dut.issue_count, dut.dependencies.waw_bits);
+        if (execute)
+            // ID/EX e lanes (lane 3 nos bits altos), recuperação, EX/MEM e banco x15..x0.
+            $display("E c=%0d exw=%b aop=%b wbs=%b bty=%b imm=%b r1v=%b r2v=%b exrd=%b exrw=%b ptk=%b ptg=%b opa=%b opb=%b alur=%b ltg=%b eff=%b lmp=%b cmt=%b mpl=%b cpc=%b dir=%b memrd=%b memrw=%b memres=%b regs=%b",
+                c, dut.ex_instruction, dut.ex_alu_op, dut.ex_wb_sel, dut.ex_branch_type, dut.ex_immediate,
+                dut.ex_rs1_value, dut.ex_rs2_value, dut.ex_rd, dut.ex_reg_write,
+                dut.ex_predicted_taken, dut.ex_predicted_target,
+                {dut.execution.LANE[3].lane.operand_a, dut.execution.LANE[2].lane.operand_a,
+                 dut.execution.LANE[1].lane.operand_a, dut.execution.LANE[0].lane.operand_a},
+                {dut.execution.LANE[3].lane.operand_b, dut.execution.LANE[2].lane.operand_b,
+                 dut.execution.LANE[1].lane.operand_b, dut.execution.LANE[0].lane.operand_b},
+                {dut.execution.LANE[3].lane.alu_result, dut.execution.LANE[2].lane.alu_result,
+                 dut.execution.LANE[1].lane.alu_result, dut.execution.LANE[0].lane.alu_result},
+                dut.ex_lane_target, dut.ex_effective,
+                dut.fe.branch_ctrl.recovery.lane_mispredict, dut.fe.branch_ctrl.recovery.commit_mask,
+                dut.fe.branch_ctrl.recovery.mispredict_lane, dut.fe.branch_ctrl.recovery.correct_pc,
+                dut.fe.branch_ctrl.recovery.direction_error,
+                dut.mem_rd, dut.mem_reg_write, dut.mem_result,
+                {dut.registers.registers[15], dut.registers.registers[14], dut.registers.registers[13],
+                 dut.registers.registers[12], dut.registers.registers[11], dut.registers.registers[10],
+                 dut.registers.registers[9], dut.registers.registers[8], dut.registers.registers[7],
+                 dut.registers.registers[6], dut.registers.registers[5], dut.registers.registers[4],
+                 dut.registers.registers[3], dut.registers.registers[2], dut.registers.registers[1],
+                 dut.registers.registers[0]});
     end
     $finish;
 end

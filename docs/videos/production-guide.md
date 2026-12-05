@@ -118,6 +118,19 @@ quando o episódio que os usa for implementado. Regras comuns:
 | `InstrToken(mode="decode")` · `QueueBuffer(dest_color=…)` · `VerilogPanel(ligatures=False)` | — | parâmetros novos, padrão inalterado (EP01/EP02 renderizam igual) |
 | `rainv.utils.decode_issue.DecodeIssueTrace()` | `.lanes(c)`, `.compare(c)`, `.raw_producer(c, l)`, `.ready(c)`, `.raw_mask(c)`, `.issue_mask(c)`, `.issue_count(c)`, `.ex_pcs(c)`; `bits()`, `prefix()`, `fields()` | lê `data/t1_decode_issue.json`; confere o `issue_unit` em cada ciclo no carregamento |
 
+### 3.0.3 Implementado (EP04)
+
+| Componente | Interface real | Notas |
+| --- | --- | --- |
+| `execute.alu_shape(w, h)` · `execute.mux_shape(w, h)` | `Polygon` | silhuetas de ALU (chevron) e mux (trapézio) |
+| `execute.ExecutionLaneDiagram(labels, dx)` | `.inputs`, `.muxes`, `.alu`, `.result_mux`, `.branch`, `.pulse()` → (ponto, flashes) | anatomia de uma lane (`execution_lane.v`) |
+| `execute.ExecuteLanes(headers, …)` | `.fill_tokens/fill_operands/fill_ops/fill_results(lanes)`, `.row(l)`, `.kill(l)` (M5, resultado apagado mas visível), `.tick_out(lanes)` | 4 lanes compactas em `decode.ROW_Y`; resultado "—" sem destino |
+| `execute.BranchZoom(...)` | `.compare()`, `.add_target()`, `.contents()` | comparação e somador do alvo |
+| `execute.PredictionPanel(names, values, notes)` | `.predicted`, `.actual`, `.divergence`, `.value_box(k)` | previsto tracejado × real sólido × divergência |
+| `execute.KillMask(name, bits, x)` | `MaskColumn` + `.write_gates(effective)` | a escrita passa (efetiva) ou termina em barra (anulada) — nada é "desfeito" |
+| `execute.LifeCards(items, xs, y)` · `execute.CycleGrid(stages, cycles, col_x, row_y)` | `.reveal(k)`; `.column_frame(c)`, `.cell(c, r, text, kind)`, `.brace(c0, c1, r, text, color)` | estados de uma instrução; estágios × ciclos |
+| `rainv.utils.execute.ExecuteTrace()` | `.ex_lanes(c)`, `.prediction(c, l)`, `.kill_mask(c)`, `.effective(c)`, `.penalty(c)`, `.mem_lanes(c)`, `.writes_to(r)`, `.reg(c, r)`; `alu()`, `kill_from()` | lê `data/t1_execute.json`; confere ALU, `wb_sel`, recuperação e escrita em cada ciclo |
+
 Armadilhas encontradas no EP02 (valem para todos os episódios):
 
 - **Nunca nomeie atributos ou métodos de um `VGroup` com nomes do `Mobject`.**
@@ -372,7 +385,10 @@ __pycache__/
 5. ✅ EP03: `DecodeTable`, `CompareMatrix`, `MaskColumn`, `PrefixChain`,
    `BinaryFields`, `RegisterReadPorts` (`components/decode.py`), `DataFlowArrow`
    de dependência; traço `data/t1_decode_issue.json` (tracer `+decode`);
-   **G4 pendente de revisão humana**. Próximo: `ALUShape` → EP04.
+   **G4 pendente de revisão humana**.
+5b. ✅ EP04: `ExecutionLaneDiagram`, `ExecuteLanes`, `BranchZoom`, `PredictionPanel`,
+   `KillMask`, `LifeCards`, `CycleGrid` (`components/execute.py`); traço
+   `data/t1_execute.json` (tracer `+execute`); **G4 pendente de revisão humana**.
 6. `ForwardArrow`, `PipelineDiagram` → EP05; `DataMemory` → EP06.
 7. EP07 (reutiliza tudo; quase nenhum componente novo).
 
