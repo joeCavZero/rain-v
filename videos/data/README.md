@@ -5,7 +5,8 @@ consomem. Nada aqui é escrito à mão.
 
 | Arquivo | Programa | Ciclos | RTL | Conferido contra |
 | --- | --- | --- | --- | --- |
-| `t1_canonical.json` | T1, ROM de `tests/central_processing_unit_tb.v:43-56` | 0–18 | `2d61cd6` | cronograma `at(...)` do testbench (ciclos 0–18, `--check-tb`); tabela de [reference-traces.md §1.1](../../docs/videos/reference-traces.md#11-tabela-ciclo-a-ciclo) (`tests/test_data.py`) |
+| `t1_canonical.json` | T1, ROM de `tests/central_processing_unit_tb.v:43-56` (gravada em `program`) | 0–18 | `2d61cd6` | cronograma `at(...)` do testbench (ciclos 0–18, `--check-tb`); tabela de [reference-traces.md §1.1](../../docs/videos/reference-traces.md#11-tabela-ciclo-a-ciclo) (`tests/test_data.py`); desmontagem da ROM = tabela do programa (`tests/test_traces.py`) |
+| `t4_benchmark.json` | T4: programas `independent` e `raw_chain` de `tests/cpu_program_tb.v` (`+program=<nome>`) | totais | `2d61cd6` | linha `PASS` do próprio testbench (exigida pelo extrator); `ipc` = `retired / cycles` (`tests/test_data.py`); valores de [reference-traces.md](../../docs/videos/reference-traces.md) |
 
 ## Regras
 
@@ -24,12 +25,19 @@ consomem. Nada aqui é escrito à mão.
    confira com uma fonte independente (testbench ou estado final
    esperado).
 
-Regenerar T1 (da raiz do repositório):
+Regenerar (da raiz do repositório):
 
 ```sh
 videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --out videos/data/t1_canonical.json
+videos/.venv/bin/python videos/tools/extract_benchmark.py --out videos/data/t4_benchmark.json
 ```
+
+`t4_benchmark.json` usa o formato `rainv-benchmark` v1: `source` (mesma
+proveniência) e `programs.<nome>.<configuração>` com os campos da linha
+`RESULT` do testbench (`cycles`, `retired`, `ipc` como texto, `branches`,
+`mispredicts`, …); `predicao` = configuração padrão
+(`BRANCH_PREDICTION=1`), `sem_predicao` = `BRANCH_PREDICTION=0`.
 
 ## Formato `rainv-trace`, versão 1
 
@@ -46,6 +54,9 @@ videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     "generator": "videos/tools/extract_trace.py + videos/tools/trace_tb.v",
     "sampling": "borda de descida; ciclo 0 = primeiro ciclo após o reset"
   },
+  "program": [                // opcional: palavras da ROM (rom[0..63] do fetch)
+    {"pc": 0, "word": 1048723}, ...
+  ],
   "cycles": [                 // contíguos e crescentes
     {"cycle": 0, "fetch": {...}, "queue": {...}, ...}
   ]

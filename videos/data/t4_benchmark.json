@@ -1,0 +1,70 @@
+{
+ "format": "rainv-benchmark",
+ "format_version": 1,
+ "source": {
+  "testbench": "tests/cpu_program_tb.v (+program=<nome>), como scripts/benchmark_cpu.sh",
+  "rtl_commit": "2d61cd6",
+  "rtl_dirty": false,
+  "simulator": "Icarus Verilog version 12.0 (stable) ()",
+  "generator": "videos/tools/extract_benchmark.py",
+  "note": "'predicao' = configuração padrão (BRANCH_PREDICTION=1); IPC = retired / cycles"
+ },
+ "programs": {
+  "independent": {
+   "predicao": {
+    "cycles": 52,
+    "retired": 194,
+    "ipc": "3.73",
+    "branches": 2,
+    "correct": 1,
+    "mispredicts": 1,
+    "squashed": 6,
+    "stall_cycles": 0,
+    "empty_cycles": 2,
+    "redirects": 2,
+    "cycles_4wide": 48
+   },
+   "sem_predicao": {
+    "cycles": 52,
+    "retired": 194,
+    "ipc": "3.73",
+    "branches": 2,
+    "correct": 1,
+    "mispredicts": 1,
+    "squashed": 6,
+    "stall_cycles": 0,
+    "empty_cycles": 2,
+    "redirects": 1,
+    "cycles_4wide": 48
+   }
+  },
+  "raw_chain": {
+   "predicao": {
+    "cycles": 132,
+    "retired": 131,
+    "ipc": "0.99",
+    "branches": 2,
+    "correct": 1,
+    "mispredicts": 1,
+    "squashed": 5,
+    "stall_cycles": 0,
+    "empty_cycles": 2,
+    "redirects": 2,
+    "cycles_4wide": 0
+   },
+   "sem_predicao": {
+    "cycles": 132,
+    "retired": 131,
+    "ipc": "0.99",
+    "branches": 2,
+    "correct": 1,
+    "mispredicts": 1,
+    "squashed": 5,
+    "stall_cycles": 0,
+    "empty_cycles": 2,
+    "redirects": 1,
+    "cycles_4wide": 0
+   }
+  }
+ }
+}

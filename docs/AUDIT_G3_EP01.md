@@ -143,7 +143,7 @@ FadeOut). Largura medida com a fonte instalada no tamanho especificado.
 `media_dir = ./media`. Comandos (de `videos/`): prévia `manim render -ql …`
 (854×480, 15 fps), intermediária `-qm` (1280×720, 30 fps), final sem `-q`
 (1920×1080, 30 fps); `-qh` exige `--fps 30`. Detalhes em
-[videos/README.md](../videos/README.md#renderização-futura--nada-foi-renderizado-ainda).
+[videos/README.md](../videos/README.md#produção) (seção renomeada na implementação; antes "Renderização (futura)").
 
 ## F. Componentes planejados
 
@@ -202,6 +202,14 @@ Nenhum render foi executado (nem de teste).
 | P-6 | G3 dos episódios 02–07 (só o cabeçalho de fps mudou neles) | não para o EP01 |
 | P-7 | Pendências P3 do [AUDIT_G1_G2.md](AUDIT_G1_G2.md) continuam como registradas lá | não |
 | P-8 | G4 do EP01 após o render | — (próximo portão) |
+
+> **Atualização (2026-12-04, implementação do EP01 — registro
+> administrativo; o veredito G3 acima não muda):** P-1 resolvida
+> (JetBrains Mono 2.304 instalada no usuário); P-2 atendida como
+> proposta vetorial em código (`videos/src/rainv/components/brand.py`),
+> **pendente de aprovação visual em G4**; P-3 resolvida (`Timeline`,
+> `check_durations.py`, `contact_sheet.py`); P-8 aberta em
+> [AUDIT_G4_EP01.md](AUDIT_G4_EP01.md) (**G4 PENDENTE DE REVISÃO**).
 
 ## I. Autorização de implementação
 

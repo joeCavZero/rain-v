@@ -25,10 +25,33 @@ def extractor(videos_dir):
 def test_all_data_files_valid(videos_dir):
     files = sorted((videos_dir / "data").glob("*.json"))
     assert files
+    kinds = set()
     for f in files:
         d = json.loads(f.read_text(encoding="utf-8"))
-        assert validate(d) == [], f.name
+        kinds.add(d["format"])
+        if d["format"] == "rainv-trace":
+            assert validate(d) == [], f.name
+        else:
+            assert d["format"] == "rainv-benchmark", f.name
         assert d["source"]["rtl_dirty"] is False, f.name
+    assert kinds == {"rainv-trace", "rainv-benchmark"}
+
+
+def test_t1_records_rom(t1):
+    rom = t1.rom()
+    assert sorted(rom) == list(range(0, 256, 4))  # 64 palavras (rom[0..63] do fetch)
+    assert rom[0x00] == 0x00100093  # addi x1, x0, 1
+
+
+def test_benchmark_t4(videos_dir):
+    """Dados do gráfico de IPC (EP01 cena 7): extraídos do RTL, IPC = retired/cycles."""
+    d = json.loads((videos_dir / "data/t4_benchmark.json").read_text(encoding="utf-8"))
+    assert d["source"]["generator"] == "videos/tools/extract_benchmark.py"
+    for name in ("independent", "raw_chain"):
+        run = d["programs"][name]["predicao"]
+        assert f"{run['retired'] / run['cycles']:.2f}" == run["ipc"]
+    assert (d["programs"]["independent"]["predicao"]["retired"], d["programs"]["independent"]["predicao"]["cycles"]) == (194, 52)
+    assert (d["programs"]["raw_chain"]["predicao"]["retired"], d["programs"]["raw_chain"]["predicao"]["cycles"]) == (131, 132)
 
 
 def test_t1_matches_cpu_testbench(t1, extractor):

@@ -1,4 +1,4 @@
-# Versões efetivamente instaladas em videos/.venv (2026-12-04)
+# Versões efetivamente instaladas em videos/.venv (2026-12-04; áudio: piper-tts e dependências)
 # CPython 3.12.3 · Ubuntu 24.04.4 · gerado com: pip freeze --exclude-editable
 # Reinstalação idêntica: pip install -r requirements.lock && pip install -e . --no-deps
 av==19.0.2
@@ -6,6 +6,7 @@ beautifulsoup4==4.15.0
 click==8.5.1
 cloup==4.0.0
 decorator==5.3.2
+flatbuffers==25.12.19
 glcontext==3.2.0
 iniconfig==2.3.1
 isosurfaces==0.1.2
@@ -18,9 +19,13 @@ moderngl==5.13.0
 moderngl-window==3.1.1
 networkx==3.7
 numpy==2.5.5
+onnxruntime==1.32.0
 packaging==26.4
+pathvalidate==3.3.1
 pillow==13.0.0
+piper-tts==1.9.0
 pluggy==1.7.0
+protobuf==7.36.2
 pycairo==1.29.2
 pydub==0.25.1
 pyglet==2.1.19

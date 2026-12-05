@@ -1,0 +1,264 @@
+# Áudio do EP01 — fonte versionável: narração (texto, tempos, voz), trilha e mixagem.
+#
+# Documento humano correspondente: docs/videos/episodes/01-overview-narration.md
+# (a tabela entre os marcadores é regenerada por `produce.py narration 01`).
+#
+# Cada fala:
+#   id       identificador estável (nome do WAV em voice/)
+#   scene    cena do roteiro (01-overview.md, seção E)
+#   start    início absoluto (s), ancorado em um evento de 01-overview-visual.md
+#   anchor   o evento visual que a fala acompanha (e o seu tempo)
+#   end_by   limite de sincronização: a fala precisa terminar até aqui
+#            (próximo evento que ela não pode atravessar, ou fim da cena)
+#   visible  texto que está na tela durante a fala (referência)
+#   text     texto narrado (grafia normal; o léxico abaixo ajusta a pronúncia)
+#   pace     opcional: length_scale só desta fala (padrão: [voice].length_scale)
+
+[narration]
+episode = "01"
+language = "pt-BR"
+storyboard = "docs/videos/episodes/01-overview.md"
+visual_spec = "docs/videos/episodes/01-overview-visual.md"
+doc = "docs/videos/episodes/01-overview-narration.md"
+# folga mínima entre o fim de uma fala e o início da seguinte (respiração)
+min_gap = 0.35
+
+[voice]
+engine = "piper"
+model = "pt_BR-cadu-medium"
+# Piper: length_scale > 1 desacelera; 1,0 é o padrão do modelo.
+length_scale = 1.08
+noise_scale = 0.5
+noise_w = 0.333
+# silêncio inserido entre frases de uma mesma fala (s)
+sentence_silence = 0.22
+
+# Pronúncia: grafia do texto narrado -> grafia enviada ao TTS (palavra inteira,
+# diferencia maiúsculas). A escolha "Rêin vê" para RAIN-V é ⚠ pendente de
+# confirmação no G4.
+[lexicon]
+"RAIN-V" = "Rêin vê"
+"lanes" = "lêins"
+"lane" = "lêin"
+"L0" = "Éle zero"
+
+# Trilha: composição original do projeto, sintetizada por código
+# (src/rainv/audio/music.py). Para usar uma faixa de terceiros, troque por
+#   file = "audio/music/<arquivo>.wav" + title, author, source, license, url, attribution
+# (todos obrigatórios; a licença precisa permitir uso e distribuição do vídeo).
+[music]
+track = "rainv-estudo"
+
+# Mixagem (dB relativos ao alvo de loudness da narração; EBU R128 via FFmpeg).
+[mix]
+speech_lufs = -16.0      # narração normalizada para este alvo (fala isolada)
+music_open_db = -6.0     # trilha na abertura (cena 1) e no encerramento (cena 8)
+music_body_db = -11.0    # trilha nos respiros das cenas 2–7
+music_duck_db = -19.0    # trilha sob a fala (≈ 15–20 dB abaixo da narração)
+music_open_duck_db = -14.0  # sob a fala da abertura e do encerramento (trilha mais presente)
+duck_attack = 0.30       # s: a trilha começa a baixar antes da fala
+duck_hold = 1.5          # s: pausas menores que isto não levantam a trilha (sem "bombeamento")
+duck_release = 0.70      # s: e volta devagar depois dela
+fade_in = 1.0            # s
+fade_out = 2.0           # s (termina exatamente no fim do vídeo)
+true_peak_max = -1.5     # dBTP do arquivo final
+final_lufs = -16.0       # loudness integrado do áudio final
+
+[[lines]]
+id = "01a"
+scene = 1
+start = 1.05
+anchor = "1,00 — título e subtítulo entram"
+end_by = 3.90
+visible = "RAIN-V · EP 01 · Quatro instruções por ciclo"
+text = "RAIN-V, quatro instruções por ciclo."
+
+[[lines]]
+id = "02a"
+scene = 2
+start = 4.60
+anchor = "4,50 — o primeiro token entra na CPU"
+end_by = 9.00
+visible = "CPU · ciclos: 0 → 2"
+text = "Numa CPU escalar, as instruções passam uma de cada vez."
+
+[[lines]]
+id = "02b"
+scene = 2
+start = 10.60
+anchor = "10,50 — a quarta instrução sai; contador em 4"
+end_by = 13.50
+visible = "Uma CPU escalar conclui no máximo 1 instrução por ciclo. · ciclos: 4"
+text = "Quatro instruções, quatro ciclos."
+
+[[lines]]
+id = "03a"
+scene = 3
+start = 14.80
+anchor = "14,60 — a CPU se divide em quatro lanes"
+# termina enquanto os tokens começam a atravessar (17,6–19,1): fala das lanes, já visíveis
+end_by = 18.30
+visible = "L0 · L1 · L2 · L3 (a legenda 1 entra em 16,1)"
+text = "O RAIN-V é superescalar: tem quatro lanes."
+
+[[lines]]
+id = "03b"
+scene = 3
+start = 18.65
+anchor = "17,60 — os quatro tokens atravessam juntos (até 19,1)"
+end_by = 21.10
+visible = "O RAIN-V é superescalar 4-wide: até 4 instruções por ciclo. · ciclos: 1"
+text = "Até quatro instruções por ciclo."
+
+[[lines]]
+id = "03c"
+scene = 3
+start = 21.50
+anchor = "21,10 — legenda 2 e pulso em L0"
+end_by = 25.50
+visible = "L0 é sempre a mais antiga."
+text = "L0 guarda sempre a instrução mais antiga."
+
+[[lines]]
+id = "04a"
+scene = 4
+start = 26.10
+anchor = "26,00 — bloco Fetch"
+end_by = 29.00
+visible = "Fetch · busca 4 instruções"
+text = "Primeiro, a busca: quatro por vez."
+
+[[lines]]
+id = "04b"
+scene = 4
+start = 29.20
+anchor = "29,00 — Fila (8 células)"
+end_by = 32.00
+visible = "Fila · guarda até 8"
+text = "A fila guarda até oito."
+
+[[lines]]
+id = "04c"
+scene = 4
+start = 32.20
+anchor = "32,00 — bloco Decode/Issue"
+end_by = 35.00
+visible = "Decode/Issue · decodifica e decide quem pode ir"
+text = "Depois, decide quem pode seguir."
+
+[[lines]]
+id = "04d"
+scene = 4
+start = 35.00
+anchor = "35,00 — bloco Execute"
+end_by = 38.00
+visible = "Execute · calcula e resolve desvios"
+text = "A execução calcula e resolve desvios."
+
+[[lines]]
+id = "04e"
+scene = 4
+start = 38.15
+anchor = "38,00 — bloco Memory/Writeback"
+end_by = 41.00
+visible = "Memory/Writeback · acessa memória e grava registradores"
+text = "Por fim, memória e registradores."
+
+[[lines]]
+id = "04f"
+scene = 4
+start = 41.40
+anchor = "41,00 — diagrama completo, sem legendas"
+end_by = 43.90
+visible = "diagrama completo; mini-mapa em 42,5"
+text = "Quatro estágios, e uma fila."
+
+[[lines]]
+id = "05a"
+scene = 5
+start = 44.70
+anchor = "44,60 — quatro instruções do programa em Fetch, ciclo 0"
+end_by = 47.90
+visible = "ciclo 0 → ciclo 1"
+text = "Agora, um programa real, ciclo a ciclo."
+
+[[lines]]
+id = "05b"
+scene = 5
+start = 49.55
+anchor = "49,40 — tick para o ciclo 2: as instruções entram em Execute"
+end_by = 52.40
+visible = "ciclo 2 · resultados 1, 2, 3, 4 em 50,9"
+text = "Na execução, surgem os resultados."
+
+[[lines]]
+id = "05c"
+scene = 5
+start = 54.00
+anchor = "53,90 — retire_valid = 1111 e legenda 1"
+end_by = 57.90
+visible = "Ciclo 3: as quatro instruções terminam juntas."
+text = "No ciclo três, as quatro terminam juntas."
+
+[[lines]]
+id = "05d"
+scene = 5
+start = 58.10
+anchor = "57,90 — tick que encerra o ciclo 3: x1–x4 recebem 1, 2, 3, 4"
+end_by = 61.90
+visible = "Terminar = aposentar: o resultado vira estado da CPU."
+text = "Terminar é aposentar: o resultado vira estado da CPU."
+
+[[lines]]
+id = "06a"
+scene = 6
+start = 63.50
+anchor = "63,50 — dependência x5 de L0 para L1"
+end_by = 65.80
+visible = "Janela do ciclo 2 · seta x5"
+text = "A segunda precisa do x5."
+
+[[lines]]
+id = "06b"
+scene = 6
+start = 66.00
+anchor = "65,00 — decisão: ✓ em L0, cadeado em L1, \"esperam\" (legenda 1)"
+end_by = 68.00
+visible = "Se uma instrução precisa esperar, as seguintes esperam também."
+text = "Ela e as seguintes esperam."
+
+[[lines]]
+id = "06c"
+scene = 6
+start = 68.40
+anchor = "68,00 — tick: só L0 sai; as demais sobem em ordem (legenda 2)"
+end_by = 73.50
+visible = "Sem ultrapassagens: isso é execução em ordem (in-order)."
+text = "Apenas a primeira avança: execução em ordem, sem ultrapassagens."
+
+[[lines]]
+id = "07a"
+scene = 7
+start = 74.65
+anchor = "74,60 — legenda 1 (definição de IPC)"
+end_by = 79.10
+visible = "IPC = instruções concluídas por ciclo. O máximo do RAIN-V é 4."
+text = "IPC: instruções concluídas por ciclo, no máximo quatro."
+
+[[lines]]
+id = "07b"
+scene = 7
+start = 79.30
+anchor = "79,10 — legenda 2 (os dois IPCs medidos)"
+end_by = 84.50
+visible = "Instruções independentes: 3,73 · Cadeia de dependências: 0,99"
+text = "Sem dependências, quase quatro. Numa cadeia, menos de um."
+
+[[lines]]
+id = "08a"
+scene = 8
+start = 85.20
+anchor = "85,00 — resumo"
+end_by = 89.70
+visible = "4 lanes · 4 estágios · sempre em ordem"
+text = "Quatro lanes, quatro estágios, sempre em ordem."

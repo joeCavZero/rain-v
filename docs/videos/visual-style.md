@@ -16,8 +16,13 @@ quadro final **1920 × 1080**. No Manim (quadro padrão de 14,22 × 8 unidades),
 4. **Três níveis sempre ligados**: instrução RISC-V → comportamento
    arquitetural → trecho de Verilog. Quando um trecho de Verilog aparece, o
    bloco do diagrama correspondente está visível e destacado.
-5. **Sem narração**: o texto na tela carrega a explicação. Ritmo de leitura:
-   **≥ 1 s por 3 palavras**, mínimo 2 s por legenda.
+5. **O texto na tela carrega a explicação**: cada episódio continua
+   compreensível sem som. Ritmo de leitura: **≥ 1 s por 3 palavras**, mínimo
+   2 s por legenda. A narração é **opcional e complementar** (decisão do
+   responsável, 2026-12-04; o EP01 é o primeiro a tê-la, G4 pendente): não
+   substitui nem altera legendas, nunca comenta um evento antes de ele
+   aparecer e segue [`videos/audio/README.md`](../../videos/audio/README.md).
+   Roteiros sem narração continuam válidos.
 
 ## 2. Paleta
 
@@ -86,12 +91,13 @@ usa `TEXT_DIM`.
   `rainv.theme.font_size(px)`; espessuras de linha: `rainv.theme.stroke(px)`
   (`stroke_width` 1 = 1,35 px @1080p). (Decisão G3.)
 - **Fontes instaladas (verificado em 2026-12-04):** Inter 4.0 (OFL,
-  pacote `fonts-inter`) instalada. **JetBrains Mono ausente**: prévias usam
-  o fallback documentado **DejaVu Sans Mono** (mesmo avanço de 0,60 em, a
-  diagramação não muda); o render final exige JetBrains Mono (OFL;
-  `sudo apt install fonts-jetbrains-mono`). Arquivos de fonte não são
-  versionados. `python -m rainv.fonts` informa a fonte efetivamente usada —
-  a troca nunca é silenciosa.
+  pacote `fonts-inter`) e **JetBrains Mono 2.304** (SIL OFL 1.1, licença
+  embutida nos `.ttf`; instalada no usuário em `~/.local/share/fonts/`,
+  ver [`videos/README.md`](../../videos/README.md#fontes)). O fallback
+  **DejaVu Sans Mono** (mesmo avanço de 0,60 em) só é aceito em prévias;
+  `produce.py render` recusa o render final com fonte substituta. Arquivos
+  de fonte não são versionados. `python -m rainv.fonts` informa a fonte
+  efetivamente usada — a troca nunca é silenciosa.
 - Texto explicativo: no máximo **12 palavras por linha**, 2 linhas.
 - Português brasileiro; termos convencionais em inglês: Fetch, Decode,
   Issue, Execute, Forwarding, Writeback, stall, flush, lane, pipeline, BTB.

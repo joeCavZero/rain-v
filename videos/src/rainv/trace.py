@@ -114,6 +114,16 @@ def validate(doc: Any) -> list[str]:
                 errors.append(f"source.{k} ausente")
         if "rtl_dirty" in src and not isinstance(src["rtl_dirty"], bool):
             errors.append("source.rtl_dirty deve ser booleano")
+    program = doc.get("program")
+    if program is not None:
+        if not isinstance(program, list):
+            errors.append("program deve ser uma lista")
+        else:
+            for i, w in enumerate(program):
+                if (not isinstance(w, dict) or set(w) != {"pc", "word"}
+                        or not _check_scalar("u32", w["pc"]) or w["pc"] is None
+                        or not _check_scalar("u32", w["word"]) or w["pc"] % 4):
+                    errors.append(f"program[{i}] inválido (esperado {{pc, word}}, pc alinhado)")
     cycles = doc.get("cycles")
     if not isinstance(cycles, list) or not cycles:
         errors.append("cycles deve ser uma lista não vazia")
@@ -172,6 +182,10 @@ class Trace:
     def load(cls, path: str | Path) -> "Trace":
         with open(path, encoding="utf-8") as fh:
             return cls(json.load(fh))
+
+    def rom(self) -> dict[int, int]:
+        """PC -> palavra da ROM (``{}`` se o traço não tem ``program``)."""
+        return {w["pc"]: w["word"] for w in self.doc.get("program", []) if w["word"] is not None}
 
     def cycle(self, n: int) -> dict:
         if n not in self._by_cycle:

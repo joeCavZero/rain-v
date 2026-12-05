@@ -1,10 +1,12 @@
 # `videos/` — infraestrutura Python/Manim da série RAIN-V
 
-Código que vai produzir os sete vídeos de 90 s descritos em
-[`docs/videos/`](../docs/videos/README.md). **Estado (2026-12-04):** só a
-infraestrutura existe (tema, fontes, formato de traço, extração do traço
-T1 e testes). **Nenhuma cena nem componente visual foi implementado e
-nenhum vídeo foi renderizado.**
+Código que produz os sete vídeos de 90 s descritos em
+[`docs/videos/`](../docs/videos/README.md). **Estado (2026-12-04):** o
+**EP01 está implementado e renderizado** (1920×1080, 30 fps, 90,000 s,
+2700 quadros) com **narração pt-BR, trilha original e logotipo corrigido**
+(refinamento audiovisual de 2026-12-04) e aguarda a revisão humana —
+**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP01.md](../docs/AUDIT_G4_EP01.md)). Os episódios
+02–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
 
 A especificação é a documentação; este código a segue:
 
@@ -15,6 +17,7 @@ A especificação é a documentação; este código a segue:
 | Cores, fontes, tamanhos, movimento | [`docs/videos/visual-style.md`](../docs/videos/visual-style.md) → `src/rainv/theme.py` |
 | Componentes, nomes, render, verificação | [`docs/videos/production-guide.md`](../docs/videos/production-guide.md) |
 | Valores da CPU | traços em `data/` e [`docs/videos/reference-traces.md`](../docs/videos/reference-traces.md) |
+| Narração, trilha e mixagem | [`audio/README.md`](audio/README.md), [`docs/videos/episodes/01-overview-narration.md`](../docs/videos/episodes/01-overview-narration.md) |
 | Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`docs/AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md) |
 
 Mudança de conteúdo começa sempre pelo `.md` (com revisão), nunca pelo código.
@@ -24,29 +27,57 @@ Mudança de conteúdo começa sempre pelo `.md` (com revisão), nunca pelo códi
 ```text
 videos/
 ├── README.md            este arquivo
-├── pyproject.toml       pacote rainv-videos; manim==0.22.1, pytest==9.2.0 (dev)
+├── episodes.toml        MANIFESTO da série: 7 episódios, status, G3, G4, módulo/classe, áudio
+├── audio/               narração, trilha e mixagem (ver audio/README.md)
+│   ├── models/          modelos de voz do Piper (ignorado pelo Git)
+│   └── ep01/            audio.toml (fonte) + voice/*.wav e takes.json (falas preservadas)
+├── pyproject.toml       pacote rainv-videos; manim==0.22.1, pytest==9.2.0 (dev), piper-tts==1.9.0 (audio)
 ├── requirements.lock    versões exatas instaladas (pip freeze)
 ├── manim.cfg            1920×1080, 16:9, 30 fps, fundo #0B1020, media_dir=./media
 ├── src/rainv/
-│   ├── __init__.py
 │   ├── theme.py         paleta, estágios, tipografia, escalas, tempos (de visual-style.md)
+│   ├── layout.py        regiões e geometria comuns (visual-style §5, 01-overview-visual §0)
 │   ├── fonts.py         resolução Inter / JetBrains Mono (+ fallback declarado)
-│   └── trace.py         formato rainv-trace v1: validate(), Trace, MISSING, mask_str()
+│   ├── trace.py         formato rainv-trace v1: validate(), Trace, MISSING, mask_str(), rom()
+│   ├── components/      componentes reutilizáveis (ver production-guide §3)
+│   │   ├── pipeline.py  LaneStack, Block, StageBlock, InstructionQueue, DataFlowArrow,
+│   │   │                PipelineView, PipelineMiniMap
+│   │   ├── instruction.py InstrToken (modos neutro/lane/célula/completo/fantasma), ValueTag
+│   │   ├── clock.py     ClockIndicator (tick / jump_to), CycleCounter, IllustrativeSeal
+│   │   ├── registers.py RegisterFile, BitMask
+│   │   ├── verilog.py   VerilogPanel (lê src/*.v em tempo de render, com âncora)
+│   │   ├── caption.py   CaptionBand (R-CAP, ≤ 2 linhas, ≤ 12 palavras)
+│   │   ├── icons.py     ✓, ✗, cadeado, forma de onda
+│   │   ├── anim.py      CrossFade, Shake
+│   │   └── brand.py     logotipo vetorial; gotas = um caminho Bézier contínuo (proposta pendente no G4)
+│   ├── audio/           narration.py (audio.toml, falas, encaixe), tts.py (Piper), music.py (trilha
+│   │                    original), mixing.py (EBU R128, ducking, limitador, mux), sync.py (evidências)
+│   ├── scenes/
+│   │   └── ep01_overview.py  Ep01Overview — as 8 cenas do EP01
+│   ├── utils/
+│   │   ├── timing.py    Timeline: quadros exatos, tempo absoluto, registro por cena
+│   │   ├── traces.py    TracePlayer: quem está em cada estágio/slot em cada ciclo
+│   │   ├── rv32.py      decodificador RV32I(+M) da ROM gravada no traço
+│   │   ├── storyboard.py cenas e textos lidos do roteiro .md
+│   │   └── text.py      styled()/lines()/glyph_slice() com as regras de contraste
+│   └── production/      manifesto, ffprobe/ffmpeg, tempos, folha de contato, relatório
 ├── tools/
+│   ├── produce.py       CLI de produção (list/status/doctor/preview/render/validate/…)
+│   ├── check_durations.py  planejado × efetivo × Manim × MP4
+│   ├── contact_sheet.py    folha de contato nos instantes da especificação
+│   ├── production_report.py relatório JSON + Markdown (nunca aprova G4)
+│   ├── logo_sheet.py    imagens de inspeção do logotipo (grande, no vídeo, pequeno, gotas)
 │   ├── trace_tb.v       testbench de TRAÇO (não é teste do RTL; não vai para tests/)
-│   └── extract_trace.py simula src/*.v com Icarus e gera data/*.json
+│   ├── extract_trace.py simula src/*.v com Icarus e gera data/t*.json
+│   └── extract_benchmark.py roda tests/cpu_program_tb.v e gera data/t4_benchmark.json
 ├── data/
-│   ├── README.md        regras e especificação do formato de traço
-│   └── t1_canonical.json  T1, ciclos 0–18, RTL 2d61cd6 (gerado, conferido)
-├── tests/               testes de infraestrutura (sem render)
-├── media/               saída do Manim (criada pelo Manim; ignorada pelo Git)
-└── renders/             .mp4 finais (ignorados pelo Git)
+│   ├── README.md        regras e especificação dos formatos
+│   ├── t1_canonical.json   T1, ciclos 0–18 + ROM, RTL 2d61cd6 (gerado, conferido)
+│   └── t4_benchmark.json   IPC de independent/raw_chain, RTL 2d61cd6 (gerado)
+├── tests/               testes (componentes, cena, tempos, CLI, scripts, MP4, links)
+├── media/               saída do Manim + media/timing/*.json (ignorada pelo Git)
+└── renders/             previews/, final/, audio/, logo/: .mp4, mixagem, tempos, folhas, relatório (ignorados)
 ```
-
-Pastas previstas no [production-guide.md §2](../docs/videos/production-guide.md#2-organização-de-videos)
-e **ainda não criadas** (sem arquivos vazios): `src/rainv/components/`,
-`src/rainv/scenes/` (um arquivo por episódio), `src/rainv/utils/`,
-`assets/`, e as ferramentas `check_durations.py` e `contact_sheet.py`.
 
 ## Dependências
 
@@ -58,7 +89,9 @@ e **ainda não criadas** (sem arquivos vazios): `src/rainv/components/`,
 | ManimPango / Pango | 0.7.1 / 1.52.1 | texto (`Text`, `MarkupText`) |
 | pycairo / cairo | 1.29.2 / 1.18.0 | |
 | PyAV | 19.0.2 | codificação (H.264) |
-| FFmpeg / ffprobe | 6.1.1 (`/usr/bin`) | verificação de duração |
+| FFmpeg / ffprobe | 6.1.1 (`/usr/bin`) | verificação de duração; loudness (`ebur128`); AAC |
+| piper-tts / onnxruntime | 1.9.0 / 1.32.0 | narração (extra `audio`); voz `pt_BR-cadu-medium` (dados CC0) |
+| SciPy | 1.18.1 | trilha e mixagem (já vem com o Manim) |
 | Icarus Verilog | 12.0 | só para `tools/extract_trace.py` |
 | LaTeX | não necessário | usar `Text`/`MarkupText`/`Code`, nunca `Tex`/`MathTex` |
 
@@ -69,18 +102,20 @@ Pacotes de sistema (Ubuntu/Debian) usados para compilar `pycairo` e
 
 | Papel | Fonte oficial | Situação nesta máquina | Fallback documentado |
 | --- | --- | --- | --- |
-| Texto | **Inter** (OFL) | instalada (`fonts-inter` 4.0) | sans-serif do sistema |
-| Código, valores, PCs | **JetBrains Mono** (OFL) | **ausente** | **DejaVu Sans Mono** (instalada) |
+| Texto | **Inter** (OFL) | instalada (`fonts-inter` 4.0, sistema) | sans-serif do sistema |
+| Código, valores, PCs | **JetBrains Mono** (OFL 1.1) | **instalada** 2.304 em `~/.local/share/fonts/jetbrains-mono/` | DejaVu Sans Mono (só prévias) |
 
-- Instalar a oficial (recomendado antes do render final):
-  `sudo apt install fonts-jetbrains-mono` (Ubuntu ≥ 22.04) ou instalar os
-  `.ttf` da versão OFL em `~/.local/share/fonts` e rodar `fc-cache -f`.
+- JetBrains Mono foi instalada **no usuário, sem sudo**: `.ttf` do pacote
+  Ubuntu `fonts-jetbrains-mono` 2.304 (`apt download` + `dpkg-deb -x`)
+  copiados para `~/.local/share/fonts/jetbrains-mono/` + `fc-cache -f`.
+  A licença embutida nos `.ttf` é a **SIL OFL 1.1** (o arquivo
+  `copyright` do pacote Debian ainda cita Apache-2, a licença das versões
+  1.x — divergência só de metadados do pacote). Alternativa equivalente:
+  `sudo apt install fonts-jetbrains-mono`.
 - Arquivos de fonte **não** são versionados neste repositório.
 - `python -m rainv.fonts` mostra qual família será usada e se é fallback.
-  `tests/test_environment.py::test_mono_font_official` fica **SKIPPED**
-  (com o motivo) enquanto a oficial faltar. Prévia com o fallback é
-  aceitável; as duas fontes têm avanço de 0,60 em, então a diagramação
-  não muda.
+  `produce.py doctor` falha se alguma fonte oficial faltar, e
+  `produce.py render` **recusa** o render final com fonte substituta.
 
 ## Instalação
 
@@ -93,53 +128,81 @@ python3 -m venv .venv                      # ambiente local, nada global
 .venv/bin/python -c "import manim, rainv; print(manim.__version__)"   # 0.22.1
 ```
 
-Alternativa sem o lock: `.venv/bin/pip install -e ".[dev]"`.
+Alternativa sem o lock: `.venv/bin/pip install -e ".[dev,audio]"`. O modelo
+de voz (~63 MB) só é necessário para **regravar** falas:
+`produce.py narration 01 --baixar-voz` (download explícito, para `audio/models/`).
 
 ## Testes
 
 ```sh
 cd videos
-.venv/bin/python -m pytest          # infraestrutura; nenhum render
+.venv/bin/python -m pytest          # 129 testes, ~10 s; não renderiza o episódio
 ```
 
-Cobrem: importação do pacote, tema = `visual-style.md` (nenhuma cor sem
-origem), conversões px→Manim, regras de leitura, Manim 0.22.1 da
-Community, dependências fixadas, FFmpeg/ffprobe, H.264 no PyAV, fontes,
-`manim.cfg` lido pelo próprio Manim, `.gitignore`, validação do formato de
-traço (ausente ≠ `null` ≠ 0, ordem das lanes) e `data/t1_canonical.json`
-contra o testbench da CPU e contra a tabela de `reference-traces.md`.
+Cobrem: tema = `visual-style.md`, conversões, fontes oficiais, Manim
+0.22.1 Community, FFmpeg, `manim.cfg`, `.gitignore`; formato de traço e
+dados (T1 contra o testbench da CPU e contra `reference-traces.md`; T4);
+`TracePlayer`, decodificador RV32 e leitura dos roteiros (os 7 somam 90 s
+sem lacunas); `Timeline` (contagem de quadros, atraso, cena longa/curta);
+componentes (geometria, estados, Fila ≠ estágio, ≤ 12 palavras, nenhuma
+cor fora do tema); EP01 (textos idênticos ao roteiro, IPC = dado T4, um
+método por cena, nenhum literal técnico); manifesto, CLI (inclusive de
+outro diretório e com episódio não implementado), `check_durations`,
+folha de contato e relatório com MP4s sintéticos do FFmpeg; os MP4s do
+EP01 já renderizados (pulados se ausentes); links relativos dos `.md`.
 
-## Renderização (futura — nada foi renderizado ainda)
+## Produção
 
-Execute **dentro de `videos/`** (o Manim lê o `manim.cfg` da pasta
-corrente). Arquivos e classes seguem o
-[production-guide.md §4](../docs/videos/production-guide.md#4-convenções-de-nomenclatura).
+Tudo por `tools/produce.py` (de qualquer diretório; use o Python da `.venv`):
 
-| Modo | Comando | Saída |
-| --- | --- | --- |
-| Prévia rápida | `.venv/bin/manim render -ql src/rainv/scenes/ep01_overview.py Ep01Overview` | 854×480, 15 fps |
-| Intermediária (revisão) | `.venv/bin/manim render -qm src/rainv/scenes/ep01_overview.py Ep01Overview` | 1280×720, 30 fps |
-| Final | `.venv/bin/manim render src/rainv/scenes/ep01_overview.py Ep01Overview` | 1920×1080, 30 fps (padrão do `manim.cfg`) |
-| Quadro estático | `.venv/bin/manim render -s -ql ...` | PNG do último quadro |
+```sh
+P=videos/.venv/bin/python; T=videos/tools
+$P $T/produce.py list                  # episódios, status, G3, G4
+$P $T/produce.py status 01             # arquivos gerados e estado
+$P $T/produce.py doctor                # ambiente (não instala nada); ≠0 se bloqueado
+$P $T/produce.py narration 01          # falas da narração (só as alteradas) + encaixe nas janelas
+$P $T/produce.py audio 01 [--preview]  # remixa narração + trilha e junta ao último render
+$P $T/produce.py preview 01            # 854×480 @ 30 fps → renders/previews/rainv_ep01_preview.mp4
+$P $T/produce.py render 01             # 1920×1080 @ 30 fps → renders/final/rainv_ep01_final.mp4
+$P $T/produce.py validate 01 [--preview]
+$P $T/produce.py contact-sheet 01 [--preview]
+$P $T/produce.py report 01 [--preview] # *_report.md/.json — sempre "G4 PENDENTE DE REVISÃO"
+$P $T/produce.py render-all            # só implementados com G3 aprovado; lista os ignorados
+```
 
-**Não use `-qh` sozinho:** o preset do Manim força 60 fps. Se precisar,
-`-qh --fps 30`. O `.mp4` final é copiado para `renders/` como
-`rainv-epNN-<slug>-1080p30.mp4`. Duração: `ffprobe -v error
--show_entries format=duration -of csv=p=0 <arquivo>` → 87–93 s.
+- `preview`/`render` chamam o Manim com `--disable_caching` (o cache do
+  Manim pula animações e quebraria a contagem de tempo), movem o MP4 para
+  `renders/` e validam em seguida. Código de saída ≠ 0 em qualquer falha.
+- Validação: resolução, 30/1 fps, 2700 quadros decodificados, 90 s,
+  decodificação completa sem erro, e cada cena dentro do intervalo do
+  roteiro (planejado × quadros contados × tempo do Manim × MP4).
+- Com `audio` no manifesto, o vídeo mudo do Manim fica em `media/silent/`,
+  a mixagem em `renders/audio/` e o MP4 final recebe AAC 48 kHz estéreo;
+  a validação confere também a faixa de áudio (codec, taxa, canais,
+  duração, loudness −16 ± 1 LUFS, pico verdadeiro ≤ −1,5 dBTP).
+- Render de 02–07 é recusado com o motivo ("não implementado").
+- Não use `manim render -qh` direto: o preset força 60 fps.
+
+Scripts avulsos (mesmas funções): `tools/check_durations.py 01 [--preview|--plan-only|--json]`,
+`tools/contact_sheet.py 01 [--preview|--list]`, `tools/production_report.py 01 [--preview]`,
+`tools/logo_sheet.py [--antes PNG]` (inspeção do logotipo em `renders/logo/`).
 
 ## Episódios
 
 Um arquivo por episódio em `src/rainv/scenes/epNN_<slug>.py`, classe
-`EpNN<Slug>`, um método `scene_NN_<nome>()` por cena do roteiro, textos em
-`CAPTIONS` copiados literalmente do roteiro. Só episódios com status
-`aprovado` (G3) podem ser implementados — hoje apenas o **EP01**
-([AUDIT_G3_EP01.md](../docs/AUDIT_G3_EP01.md)).
+`EpNN<Slug>`, um método `scene_NN_<nome>()` por cena do roteiro (com o
+comentário `# Roteiro:`), textos em `CAPTIONS` copiados literalmente do
+roteiro, tempos absolutos via `Timeline`, valores via `TracePlayer`/JSON.
+Para incluir um episódio: aprovar o G3, implementar a classe, registrá-la
+em `episodes.toml` (`status = "implementado"`, `g3 = "aprovado"`,
+`module`, `scene_class`) e rodar `produce.py preview NN` / `render NN`
+([production-guide.md §10](../docs/videos/production-guide.md#10-ordem-de-implementação-recomendada)).
 
 ## Dados de simulação
 
 Regras completas em [`data/README.md`](data/README.md). Em resumo: só
-traços gerados por `tools/extract_trace.py`, com proveniência (commit do
-RTL, simulador, amostragem), validados por `rainv.trace.validate` e
+arquivos gerados por `tools/extract_trace.py` / `tools/extract_benchmark.py`,
+com proveniência (commit do RTL, simulador, amostragem), validados e
 conferidos com uma fonte independente. Nunca editar à mão nem completar
 valores. Componentes não contêm valores técnicos literais; episódios leem
 o JSON.

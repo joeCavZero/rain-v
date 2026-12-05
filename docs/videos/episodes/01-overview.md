@@ -1,7 +1,7 @@
 # EP 01 — RAIN-V: quatro instruções por ciclo
 
-> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Sem narração
-> Status: aprovado (G1 e G2 em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md); **G3 aprovado** em [AUDIT_G3_EP01.md](../../AUDIT_G3_EP01.md), 2026-12-04) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
+> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Narração pt-BR complementar e trilha original ([01-overview-narration.md](01-overview-narration.md); textos da tela inalterados)
+> Status: implementado (G1 e G2 em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md); **G3 aprovado** em [AUDIT_G3_EP01.md](../../AUDIT_G3_EP01.md), 2026-12-04; implementação em `videos/src/rainv/scenes/ep01_overview.py`; **G4 PENDENTE DE REVISÃO** em [AUDIT_G4_EP01.md](../../AUDIT_G4_EP01.md)) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
 > Especificação visual (regiões, tipografia, sequência, aceitação): [01-overview-visual.md](01-overview-visual.md)
 
 ## A. Objetivo didático

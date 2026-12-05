@@ -1,0 +1,84 @@
+# Manifesto de produção da série RAIN-V (lido por tools/produce.py).
+#
+# Para incluir um episódio (production-guide.md §8):
+#   1. aprovar o G3 do roteiro (docs/AUDIT_G3_EPNN.md) e mudar g3 = "aprovado";
+#   2. implementar a classe da cena em src/rainv/scenes/;
+#   3. preencher module/scene_class e mudar status = "implementado";
+#   4. python tools/produce.py preview NN / render NN / validate NN.
+#
+# Campos:
+#   status  "planejado" (sem implementação; não renderiza) | "implementado"
+#   g3      "pendente" | "aprovado"       (só a revisão humana muda)
+#   g4      "pendente" | "aprovado" | "reprovado"   (nunca muda automaticamente)
+#   duration_s / fps: alvo do roteiro; os tempos de cada cena vêm do próprio roteiro.
+#   audio   opcional: videos/audio/epNN/audio.toml (narração, trilha, mixagem);
+#           com ele, render/preview já saem com áudio (ver videos/audio/README.md).
+
+[series]
+title = "RAIN-V"
+fps = 30
+final_resolution = [1920, 1080]
+preview_resolution = [854, 480]
+
+[episodes.01]
+title = "RAIN-V: quatro instruções por ciclo"
+storyboard = "docs/videos/episodes/01-overview.md"
+visual_spec = "docs/videos/episodes/01-overview-visual.md"
+module = "rainv.scenes.ep01_overview"
+scene_class = "Ep01Overview"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP01.md"
+g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP01.md"
+duration_s = 90
+data = ["videos/data/t1_canonical.json", "videos/data/t4_benchmark.json"]
+audio = "videos/audio/ep01/audio.toml"
+
+[episodes.02]
+title = "Fetch: buscar 4 e prever o caminho"
+storyboard = "docs/videos/episodes/02-fetch.md"
+status = "planejado"
+g3 = "pendente"
+g4 = "pendente"
+duration_s = 90
+
+[episodes.03]
+title = "Decode e Issue: quem pode ir agora?"
+storyboard = "docs/videos/episodes/03-decode-issue.md"
+status = "planejado"
+g3 = "pendente"
+g4 = "pendente"
+duration_s = 90
+
+[episodes.04]
+title = "Execute: quatro ALUs e a hora da verdade"
+storyboard = "docs/videos/episodes/04-execution.md"
+status = "planejado"
+g3 = "pendente"
+g4 = "pendente"
+duration_s = 90
+
+[episodes.05]
+title = "Hazards e Forwarding"
+storyboard = "docs/videos/episodes/05-hazards-forwarding.md"
+status = "planejado"
+g3 = "pendente"
+g4 = "pendente"
+duration_s = 90
+
+[episodes.06]
+title = "Memory e Writeback: o resultado vira estado"
+storyboard = "docs/videos/episodes/06-memory-writeback.md"
+status = "planejado"
+g3 = "pendente"
+g4 = "pendente"
+duration_s = 90
+
+[episodes.07]
+title = "Um programa completo, ciclo a ciclo"
+storyboard = "docs/videos/episodes/07-full-execution.md"
+status = "planejado"
+g3 = "pendente"
+g4 = "pendente"
+duration_s = 90

@@ -18,6 +18,11 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
 ]
+# Narração (TTS local). SciPy e NumPy, usados na trilha e na mixagem, já vêm com o Manim.
+# piper-tts é GPL-3.0-or-later (ferramenta de produção; não é distribuída com os vídeos).
+audio = [
+    "piper-tts==1.9.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

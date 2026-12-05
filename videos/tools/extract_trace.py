@@ -151,10 +151,14 @@ def check_tb(doc: dict) -> list[str]:
 
 def dump(doc: dict) -> str:
     """JSON legível em diff: cabeçalho indentado, um ciclo por linha."""
-    head = {k: v for k, v in doc.items() if k != "cycles"}
+    head = {k: v for k, v in doc.items() if k not in ("cycles", "program")}
     body = json.dumps(head, ensure_ascii=False, indent=1)[:-2]
     rows = ",\n".join("  " + json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in doc["cycles"])
-    return f'{body},\n "cycles": [\n{rows}\n ]\n}}\n'
+    prog = ""
+    if "program" in doc:
+        words = ",\n".join("  " + json.dumps(w, separators=(",", ":")) for w in doc["program"])
+        prog = f',\n "program": [\n{words}\n ]'
+    return f'{body}{prog},\n "cycles": [\n{rows}\n ]\n}}\n'
 
 
 def main() -> int:
@@ -168,6 +172,11 @@ def main() -> int:
 
     lines, sim_version = simulate(args.hex, args.cycles)
     cycles = [parse_line(l) for l in lines if l.startswith("T ")]
+    program = []
+    for l in lines:
+        if l.startswith("R "):
+            kv = dict(item.split("=", 1) for item in l.split()[1:])
+            program.append({"pc": int(kv["pc"], 16), "word": scalar_hex(kv["word"])})
     doc = {
         "format": FORMAT_NAME,
         "format_version": FORMAT_VERSION,
@@ -181,6 +190,7 @@ def main() -> int:
             "sampling": "borda de descida; ciclo 0 = primeiro ciclo após o reset",
             "parameters": "padrão do RTL (central_processing_unit #(.IMEM_WORDS(256)))",
         },
+        "program": program,
         "cycles": cycles,
     }
 

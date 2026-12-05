@@ -34,6 +34,10 @@ initial begin
         dut.fe.fetch_unit.rom[10]=32'h00300593; dut.fe.fetch_unit.rom[11]=32'h00150513;
         dut.fe.fetch_unit.rom[12]=32'hfeb54ee3; dut.fe.fetch_unit.rom[13]=32'h0000006f;
     end
+    // Conteúdo da ROM (palavras 0..63) para o JSON: o texto das instruções
+    // é obtido por desmontagem, nunca digitado à mão.
+    for (i = 0; i < 64; i = i + 1)
+        $display("R pc=%h word=%h", i * 4, dut.fe.fetch_unit.rom[i]);
     if (!$value$plusargs("cycles=%d", ncyc)) ncyc = 20;
     repeat (2) @(posedge clk);
     #1 reset = 0;

@@ -1,6 +1,7 @@
 # Série audiovisual RAIN-V — documentação de produção
 
-Sete vídeos de **90 segundos**, sem narração, em **1920×1080**, produzidos
+Sete vídeos de **90 segundos**, com o texto na tela carregando a explicação
+(o EP01 também tem narração pt-BR e trilha original), em **1920×1080**, produzidos
 com **Python + Manim Community 0.22.1** em `./videos`, na raiz (hoje só a
 infraestrutura: ambiente, tema, traços e testes — ver
 [`videos/README.md`](../../videos/README.md)). Esta pasta contém a
@@ -57,6 +58,7 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 | [storyboard-template.md](storyboard-template.md) | modelo e regras dos roteiros |
 | [production-guide.md](production-guide.md) | arquitetura Python/Manim, pastas de `./videos`, componentes, render, verificação |
 | [episodes/01-overview-visual.md](episodes/01-overview-visual.md) | especificação visual G3 do EP01 (modelo para os demais) |
+| [episodes/01-overview-narration.md](episodes/01-overview-narration.md) | roteiro de narração do EP01 (falas, tempos, voz, verificação) |
 | [technical-validation.md](technical-validation.md) | fontes de verdade, afirmações proibidas, extração de traços, checklists |
 | [reference-traces.md](reference-traces.md) | valores ciclo a ciclo usados pelos roteiros |
 | [../agents/README.md](../agents/README.md) | fluxo entre agentes |
@@ -65,5 +67,5 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 
 | Episódio | Roteiro | Revisão técnica | Implementação |
 | --- | --- | --- | --- |
-| 01 | completo; status **`aprovado`** | G1 e G2 aprovados ([AUDIT_G1_G2.md](../AUDIT_G1_G2.md)); **G3 aprovado** ([AUDIT_G3_EP01.md](../AUDIT_G3_EP01.md), 2026-12-04), com [especificação visual](episodes/01-overview-visual.md) | autorizada; não iniciada (infraestrutura pronta em `./videos`) |
-| 02–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 pendente | não iniciada |
+| 01 | completo; status **`implementado`** | G1 e G2 aprovados ([AUDIT_G1_G2.md](../AUDIT_G1_G2.md)); **G3 aprovado** ([AUDIT_G3_EP01.md](../AUDIT_G3_EP01.md), 2026-12-04), com [especificação visual](episodes/01-overview-visual.md); **G4 PENDENTE DE REVISÃO** ([AUDIT_G4_EP01.md](../AUDIT_G4_EP01.md)) | implementado e renderizado (2026-12-04): `videos/renders/final/rainv_ep01_final.mp4`, 1920×1080, 30 fps, 90,000 s, 2700 quadros, com narração pt-BR ([roteiro de narração](episodes/01-overview-narration.md)), trilha original e logotipo corrigido (arquivo não versionado; regenerar com `videos/tools/produce.py render 01`) |
+| 02–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 pendente | não iniciada; registrados como `planejado` em `videos/episodes.toml` (render recusado) |
