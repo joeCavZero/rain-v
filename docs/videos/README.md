@@ -20,7 +20,7 @@ instrução assembly e um sinal de clock.
 | 03 | Decode e Issue: quem pode ir agora? | Como 4 instruções são decodificadas e quais delas podem ser emitidas juntas? | T1, ciclos 1–4 | [03-decode-issue.md](episodes/03-decode-issue.md) |
 | 04 | Execute: quatro ALUs e a hora da verdade | Como as lanes calculam resultados e como um desvio mal previsto é corrigido? | T1, ciclos 2 e 5–8 | [04-execution.md](episodes/04-execution.md) |
 | 05 | Hazards e Forwarding | Como uma instrução recebe um valor que ainda não chegou ao banco — e quando precisa esperar? | T1 ciclo 3; T2 ciclos 4–6 | [05-hazards-forwarding.md](episodes/05-hazards-forwarding.md) |
-| 06 | Memory e Writeback: o resultado vira estado | Como loads/stores acessam a memória em paralelo e quando uma instrução está "terminada"? | T3; T2 ciclo 23; T1 ciclo 3 | [06-memory-writeback.md](episodes/06-memory-writeback.md) |
+| 06 | Memory e Writeback: o resultado vira estado | Como loads/stores acessam a memória em paralelo e quando uma instrução está "terminada"? | T2 ciclos 5–6, 9–10 e 23–26; T1 completo (aposentadoria) | [06-memory-writeback.md](episodes/06-memory-writeback.md) |
 | 07 | Um programa completo, ciclo a ciclo | Como tudo funciona junto num programa real? | T1 completo (19 ciclos) | [07-full-execution.md](episodes/07-full-execution.md) |
 
 T1/T2/T3 estão em [reference-traces.md](reference-traces.md).

@@ -14,20 +14,22 @@ também está implementado e renderizado (G3 aprovado, mesma voz e trilha) —
 (Execute)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha) —
 **G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP04.md](../docs/AUDIT_G4_EP04.md)). O **EP05
 (Hazards e Forwarding)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha,
-traços T1 e T2 `hazards`) — **G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP05.md](../docs/AUDIT_G4_EP05.md)).
-Os episódios 06–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
+traços T1 e T2 `hazards`) — **G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP05.md](../docs/AUDIT_G4_EP05.md)). O **EP06
+(Memory e Writeback)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha,
+traços `t1_memory_writeback.json` e `t2_memory_writeback.json`) — **G4 PENDENTE DE REVISÃO HUMANA**
+([AUDIT_G4_EP06.md](../docs/AUDIT_G4_EP06.md)). O episódio 07 está só **planejado** no manifesto (sem G3, sem código, sem vídeo).
 
 A especificação é a documentação; este código a segue:
 
 | Pergunta | Onde está a resposta |
 | --- | --- |
 | O que cada episódio mostra, com que texto e em que tempo | `docs/videos/episodes/NN-*.md` (roteiro/storyboard) |
-| Como cada episódio é desenhado (regiões, tipografia, sequência) | [`01-overview-visual.md`](../docs/videos/episodes/01-overview-visual.md), [`02-fetch-visual.md`](../docs/videos/episodes/02-fetch-visual.md), [`03-decode-issue-visual.md`](../docs/videos/episodes/03-decode-issue-visual.md) |
+| Como cada episódio é desenhado (regiões, tipografia, sequência) | [`01-overview-visual.md`](../docs/videos/episodes/01-overview-visual.md), [`02-fetch-visual.md`](../docs/videos/episodes/02-fetch-visual.md), [`03-decode-issue-visual.md`](../docs/videos/episodes/03-decode-issue-visual.md), …, [`06-memory-writeback-visual.md`](../docs/videos/episodes/06-memory-writeback-visual.md) |
 | Cores, fontes, tamanhos, movimento | [`docs/videos/visual-style.md`](../docs/videos/visual-style.md) → `src/rainv/theme.py` |
 | Componentes, nomes, render, verificação | [`docs/videos/production-guide.md`](../docs/videos/production-guide.md) |
 | Valores da CPU | traços em `data/` e [`docs/videos/reference-traces.md`](../docs/videos/reference-traces.md) |
 | Narração, pronúncia, trilha e mixagem | [`audio/README.md`](audio/README.md) (léxico da série: **RAIN-V = "Rain Five"**), [`01-overview-narration.md`](../docs/videos/episodes/01-overview-narration.md), [`02-fetch-narration.md`](../docs/videos/episodes/02-fetch-narration.md), [`03-decode-issue-narration.md`](../docs/videos/episodes/03-decode-issue-narration.md) |
-| Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md), [`AUDIT_G3_EP02.md`](../docs/AUDIT_G3_EP02.md), [`AUDIT_G4_EP02.md`](../docs/AUDIT_G4_EP02.md), [`AUDIT_G3_EP03.md`](../docs/AUDIT_G3_EP03.md), [`AUDIT_G4_EP03.md`](../docs/AUDIT_G4_EP03.md), [`AUDIT_G3_EP04.md`](../docs/AUDIT_G3_EP04.md), [`AUDIT_G4_EP04.md`](../docs/AUDIT_G4_EP04.md) |
+| Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md), [`AUDIT_G3_EP02.md`](../docs/AUDIT_G3_EP02.md), [`AUDIT_G4_EP02.md`](../docs/AUDIT_G4_EP02.md), [`AUDIT_G3_EP03.md`](../docs/AUDIT_G3_EP03.md), [`AUDIT_G4_EP03.md`](../docs/AUDIT_G4_EP03.md), [`AUDIT_G3_EP04.md`](../docs/AUDIT_G3_EP04.md), [`AUDIT_G4_EP04.md`](../docs/AUDIT_G4_EP04.md), [`AUDIT_G3_EP05.md`](../docs/AUDIT_G3_EP05.md), [`AUDIT_G4_EP05.md`](../docs/AUDIT_G4_EP05.md), [`AUDIT_G3_EP06.md`](../docs/AUDIT_G3_EP06.md), [`AUDIT_G4_EP06.md`](../docs/AUDIT_G4_EP06.md) |
 
 Mudança de conteúdo começa sempre pelo `.md` (com revisão), nunca pelo código.
 

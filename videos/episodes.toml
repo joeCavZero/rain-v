@@ -98,10 +98,17 @@ audio = "videos/audio/ep05/audio.toml"
 [episodes.06]
 title = "Memory e Writeback: o resultado vira estado"
 storyboard = "docs/videos/episodes/06-memory-writeback.md"
-status = "planejado"
-g3 = "pendente"
+visual_spec = "docs/videos/episodes/06-memory-writeback-visual.md"
+module = "rainv.scenes.ep06_memory_writeback"
+scene_class = "Ep06MemoryWriteback"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP06.md"
 g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP06.md"
 duration_s = 90
+data = ["videos/data/t1_memory_writeback.json", "videos/data/t2_memory_writeback.json"]
+audio = "videos/audio/ep06/audio.toml"
 
 [episodes.07]
 title = "Um programa completo, ciclo a ciclo"

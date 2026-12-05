@@ -30,6 +30,14 @@ operandos escolhidos), ``x_regfile`` (banco x0..x31) e ``x_dmem`` (RAM de
 dados 0x100–0x11C), lidos da linha "F" do tracer (``+forward``, EP05).
 Também não altera os grupos padrão.
 
+``--memory``: acrescenta ``x_memwb`` (estágio Memory/Writeback por lane: o
+registrador EX/MEM, as saídas das 4 load_store_unit, os pedidos à RAM, a
+palavra da RAM antes e depois do bypass store→load, o resultado do load e a
+máscara de exceção do writeback), ``x_bypass`` (os 6 acertos store→load de
+``memory_4wide``, só de lanes mais antigas) e ``x_ram`` (as palavras não
+nulas da RAM de dados inteira), lidos da linha "M" do tracer (``+memory``,
+EP06). Também não altera os grupos padrão.
+
 ``--check-program`` (só com ``--hex``, exige ``--forward``): confere o traço
 contra os arquivos de referência do próprio programa, gerados por um
 simulador independente (``scripts/gen_cpu_programs.py``) e usados por
@@ -245,6 +253,42 @@ def parse_forward(line: str) -> tuple[int, dict]:
     }
 
 
+RAM_WORDS = 256
+BYPASS_PAIRS = [(1, 0), (2, 0), (2, 1), (3, 0), (3, 1), (3, 2)]   # (lane que lê, lane mais antiga), bits baixos primeiro
+
+
+def parse_memory(line: str) -> tuple[int, dict]:
+    """Linha "M" do tracer → x_memwb / x_bypass / x_ram (central_processing_unit.v:256-291,
+    memory_subsystem_4wide.v, load_store_unit.v, memory_4wide.v, writeback_unit.v). Listas por lane [L0..L3]."""
+    head, ram = line.split(" ram=")
+    kv = dict(item.split("=", 1) for item in head.split()[1:])
+
+    def words(key, width):
+        b = bin_bits(kv[key], width * LANES)
+        return [bits_field(b, lane * width, width) for lane in range(LANES)]
+
+    hits = bin_bits(kv["hits"], len(BYPASS_PAIRS))
+    words_ram = ram.strip().split(",")
+    if len(words_ram) != RAM_WORDS:
+        raise ValueError(f"linha M: RAM com {len(words_ram)} palavras")
+    return int(kv["c"]), {
+        "x_memwb": {"mem_read": lanes_bits(kv["mrd"]), "mem_write": lanes_bits(kv["mwr"]),
+                    "funct3": words("f3", 3), "store_data": words("sd", 32), "wb_sel": words("wbs", 2),
+                    "address": words("aad", 32), "byte_mask": words("msk", 4), "store_word": words("swd", 32),
+                    "access_valid": lanes_bits(kv["acc"]), "misaligned": lanes_bits(kv["mis"]),
+                    "illegal_op": lanes_bits(kv["ill"]), "request": lanes_bits(kv["req"]),
+                    "store": lanes_bits(kv["sto"]), "safe_prefix": lanes_bits(kv["sfp"]),
+                    "address_valid": lanes_bits(kv["adv"]), "ram_word": words("ram0", 32),
+                    "read_word": words("rdw", 32), "load_result": words("ldr", 32),
+                    "out_of_range": lanes_bits(kv["oor"]), "exception": lanes_bits(kv["exc"]),
+                    "perf_retired": None if _unknown(kv["pret"]) else int(kv["pret"])},
+        "x_bypass": [{"lane": r, "older": o,
+                      "hit": None if _unknown(hits[len(hits) - 1 - k]) else hits[len(hits) - 1 - k] == "1"}
+                     for k, (r, o) in enumerate(BYPASS_PAIRS)],
+        "x_ram": [[4 * w, scalar_hex(v)] for w, v in enumerate(words_ram) if _unknown(v) or int(v, 16) != 0],
+    }
+
+
 def _bool(s: str):
     return None if _unknown(s) else s == "1"
 
@@ -255,7 +299,8 @@ def _git(*args: str) -> str:
 
 
 def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
-             decode: bool = False, execute: bool = False, forward: bool = False) -> tuple[list[str], str]:
+             decode: bool = False, execute: bool = False, forward: bool = False,
+             memory: bool = False) -> tuple[list[str], str]:
     sources = sorted(str(p) for p in (ROOT / "src").glob("*.v"))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "trace.out"
@@ -272,6 +317,8 @@ def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
             cmd.append("+execute")
         if forward:
             cmd.append("+forward")
+        if memory:
+            cmd.append("+memory")
         res = subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True, text=True)
     version = subprocess.run(["iverilog", "-V"], capture_output=True, text=True).stdout.splitlines()[0]
     return res.stdout.splitlines(), version
@@ -378,9 +425,12 @@ def main() -> int:
                     help="conferir contra <programa>.trace.hex/.state.hex (com --hex e --forward)")
     ap.add_argument("--forward", action="store_true",
                     help="acrescentar x_forward/x_regfile/x_dmem (fontes de forwarding, EP05)")
+    ap.add_argument("--memory", action="store_true",
+                    help="acrescentar x_memwb/x_bypass/x_ram (Memory/Writeback e RAM de dados, EP06)")
     args = ap.parse_args()
 
-    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode, args.execute, args.forward)
+    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode, args.execute, args.forward,
+                                  args.memory)
     cycles = [parse_line(l) for l in lines if l.startswith("T ")]
     if args.frontend:
         extra = dict(parse_frontend(l) for l in lines if l.startswith("X "))
@@ -398,6 +448,10 @@ def main() -> int:
         fwd = dict(parse_forward(l) for l in lines if l.startswith("F "))
         for rec in cycles:
             rec.update(fwd[rec["cycle"]])
+    if args.memory:
+        mem = dict(parse_memory(l) for l in lines if l.startswith("M "))
+        for rec in cycles:
+            rec.update(mem[rec["cycle"]])
     program = []
     for l in lines:
         if l.startswith("R "):
@@ -429,6 +483,15 @@ def main() -> int:
                                       "pending_source, pending_rs1/rs2, forwarding.hit_rs1/hit_rs2, bank_read, "
                                       "rs1_values/rs2_values, registers.registers[0..31] e "
                                       "memory.ram.mem[64..71])"} if args.forward else {}),
+            **({"memory_extensions": "x_memwb, x_bypass, x_ram (tracer +memory; leitura hierárquica de "
+                                     "mem_read/mem_write/mem_funct3/mem_store_data/mem_wb_sel, "
+                                     "memory.aligned_address/masks/shifted_stores/access_valid/requests/stores/"
+                                     "safe_prefix/address_valid/raw_words, misaligned, illegal_op, out_of_range, "
+                                     "load_result, writeback.exception_mask, perf_retired, memory.ram.READ_PORT[r].stage[31:0], "
+                                     "memory.ram.READ_PORT[r].FORWARD[o].hit e memory.ram.mem[0..255]; x_ram só "
+                                     "lista palavras não nulas; a RAM é zerada pelo tracer antes do programa, "
+                                     "como tests/cpu_program_tb.v:67 — o RTL não tem reset de RAM)"}
+               if args.memory else {}),
         },
         "program": program,
         "cycles": cycles,

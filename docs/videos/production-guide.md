@@ -393,7 +393,9 @@ __pycache__/
 5c. ✅ EP05: `HazardGrid`, `ForwardingDatapath`, `OperandMux`, `forward_path`, `strike`
    (`components/forwarding.py`); traços `data/t1_forwarding.json` e `data/t2_forwarding.json`
    (tracer `+forward`); **G4 pendente de revisão humana**.
-6. `DataMemory` → EP06.
+6. ✅ EP06: `RamBlock`, `MemWBView`, `BypassChain`, `WritebackMux`, `RetireTimeline`
+   (`components/memwb.py`); traços `data/t1_memory_writeback.json` e `data/t2_memory_writeback.json`
+   (tracer `+memory`); **G4 pendente de revisão humana**.
 7. EP07 (reutiliza tudo; quase nenhum componente novo).
 
 ### 10.1 Como incluir um novo episódio

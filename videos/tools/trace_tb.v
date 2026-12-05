@@ -17,6 +17,7 @@
 //   vvp -n /tmp/trace.out +cycles=19 +decode                      (T1 + decode/issue, EP03)
 //   vvp -n /tmp/trace.out +cycles=19 +execute                     (T1 + execute/recuperação, EP04)
 //   vvp -n /tmp/trace.out +hex=inputs/cpu/hazards.hex +cycles=40 +forward   (T2 + forwarding, EP05)
+//   vvp -n /tmp/trace.out +hex=inputs/cpu/hazards.hex +cycles=40 +memory    (T2 + Memory/Writeback, EP06)
 //
 // +frontend acrescenta, logo após cada linha "T", uma linha "X" com o estado
 // interno do front-end (fila, consulta BTB/contador, corte do grupo, PC,
@@ -45,6 +46,19 @@
 // (hit_rs1/hit_rs2), as leituras do banco (bank_read), os operandos que saem
 // do mux (rs1_values/rs2_values), o banco inteiro x0..x31 e as palavras
 // 64..71 da RAM de dados (0x100–0x11C). Só leitura, mesma borda de descida.
+//
+// +memory acrescenta, por último, uma linha "M" com o estágio Memory/Writeback:
+// o registrador EX/MEM que ainda não aparece nas outras linhas (mem_read,
+// mem_write, funct3, dado do store, wb_sel), as saídas das 4 load_store_unit
+// (endereço alinhado, máscara de bytes, palavra do store, access_valid,
+// misaligned, illegal_op), os pedidos que chegam à RAM (requests, stores,
+// safe_prefix), a validade de endereço da memory_4wide, a palavra da RAM no
+// endereço de cada lane ANTES do bypass (READ_PORT[r].stage[31:0]), os 6
+// acertos de bypass store→load (READ_PORT[r].FORWARD[o].hit, o < r), a
+// palavra lida DEPOIS do bypass (raw_words), o resultado do load formatado
+// (load_result), out_of_range, a máscara de exceção do writeback e a RAM de
+// dados inteira (256 palavras), além do contador perf_retired. Só leitura,
+// mesma borda de descida.
 `timescale 1ns/1ps
 module trace_tb;
 reg clk=0, reset=1; always #5 clk=~clk;
@@ -52,7 +66,7 @@ wire [31:0] fetch_pc; wire [3:0] retire_valid; wire [127:0] retire_pc;
 wire [31:0] perf_cycles, perf_retired, perf_branches, perf_correct_predictions;
 wire [31:0] perf_mispredicts, perf_squashed, perf_stall_cycles, perf_empty_cycles, perf_redirects;
 central_processing_unit #(.IMEM_WORDS(256)) dut(.*);
-reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode, execute, forward;
+reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode, execute, forward, memory;
 initial begin
     #1;
     for (i = 0; i < 256; i = i + 1) dut.memory.ram.mem[i] = 32'b0;   // como cpu_program_tb.v:67
@@ -75,6 +89,7 @@ initial begin
     decode = $test$plusargs("decode");
     execute = $test$plusargs("execute");
     forward = $test$plusargs("forward");
+    memory = $test$plusargs("memory");
     repeat (2) @(posedge clk);
     #1 reset = 0;
     for (c = 0; c < ncyc; c = c + 1) begin
@@ -160,6 +175,23 @@ initial begin
                  dut.registers.registers[1], dut.registers.registers[0]},
                 {dut.memory.ram.mem[71], dut.memory.ram.mem[70], dut.memory.ram.mem[69], dut.memory.ram.mem[68],
                  dut.memory.ram.mem[67], dut.memory.ram.mem[66], dut.memory.ram.mem[65], dut.memory.ram.mem[64]});
+        if (memory) begin
+            // Lanes 3..0 nos bits altos; acertos de bypass {r3o2,r3o1,r3o0,r2o1,r2o0,r1o0}; RAM palavra a palavra.
+            $write("M c=%0d mrd=%b mwr=%b f3=%b sd=%b wbs=%b aad=%b msk=%b swd=%b acc=%b mis=%b ill=%b req=%b sto=%b sfp=%b adv=%b ram0=%b hits=%b rdw=%b ldr=%b oor=%b exc=%b pret=%0d ram=",
+                c, dut.mem_read, dut.mem_write, dut.mem_funct3, dut.mem_store_data, dut.mem_wb_sel,
+                dut.memory.aligned_address, dut.memory.masks, dut.memory.shifted_stores,
+                dut.memory.access_valid, dut.misaligned, dut.illegal_op,
+                dut.memory.requests, dut.memory.stores, dut.memory.safe_prefix, dut.memory.address_valid,
+                {dut.memory.ram.READ_PORT[3].stage[31:0], dut.memory.ram.READ_PORT[2].stage[31:0],
+                 dut.memory.ram.READ_PORT[1].stage[31:0], dut.memory.ram.READ_PORT[0].stage[31:0]},
+                {dut.memory.ram.READ_PORT[3].FORWARD[2].hit, dut.memory.ram.READ_PORT[3].FORWARD[1].hit,
+                 dut.memory.ram.READ_PORT[3].FORWARD[0].hit, dut.memory.ram.READ_PORT[2].FORWARD[1].hit,
+                 dut.memory.ram.READ_PORT[2].FORWARD[0].hit, dut.memory.ram.READ_PORT[1].FORWARD[0].hit},
+                dut.memory.raw_words, dut.load_result, dut.out_of_range,
+                dut.writeback.exception_mask, perf_retired);
+            for (i = 0; i < 256; i = i + 1) $write("%h%s", dut.memory.ram.mem[i], i == 255 ? "" : ",");
+            $write("\n");
+        end
     end
     $finish;
 end

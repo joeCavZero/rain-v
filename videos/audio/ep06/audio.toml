@@ -1,0 +1,273 @@
+# Áudio do EP06 — fonte versionável: narração (texto, tempos, voz), trilha e mixagem.
+#
+# Documento humano correspondente: docs/videos/episodes/06-memory-writeback-narration.md
+# (a tabela entre os marcadores é regenerada por `produce.py narration 06`).
+#
+# Cada fala:
+#   id       identificador estável (nome do WAV em voice/)
+#   scene    cena do roteiro (06-memory-writeback.md)
+#   start    início absoluto (s), ancorado em um evento de 06-memory-writeback-visual.md
+#   anchor   o evento visual que a fala acompanha (e o seu tempo)
+#   end_by   limite de sincronização: a fala precisa terminar até aqui
+#            (próximo evento que ela não pode atravessar, ou fim da cena)
+#   visible  texto que está na tela durante a fala (referência)
+#   text     texto narrado (grafia normal; o léxico abaixo ajusta a pronúncia)
+
+[narration]
+episode = "06"
+language = "pt-BR"
+storyboard = "docs/videos/episodes/06-memory-writeback.md"
+visual_spec = "docs/videos/episodes/06-memory-writeback-visual.md"
+doc = "docs/videos/episodes/06-memory-writeback-narration.md"
+# folga mínima entre o fim de uma fala e o início da seguinte (respiração)
+min_gap = 0.35
+
+# Voz da série: ESCOLHIDA pelo responsável em 2026-12-05 (voz "R" da comparação
+# da Fase 7, docs/videos/narration-voice-comparison.md). Kokoro (A, B) e os
+# motores de nuvem ficam como infraestrutura experimental; não troque o motor
+# sem nova escolha humana (trocar regera todas as falas aprovadas).
+[voice]
+engine = "piper"
+model = "pt_BR-cadu-medium"
+# Piper: length_scale > 1 desacelera; 1,0 é o padrão do modelo.
+length_scale = 1.08
+noise_scale = 0.5
+noise_w = 0.333
+# silêncio inserido entre frases de uma mesma fala (s)
+sentence_silence = 0.22
+
+# Pronúncia: o léxico da SÉRIE (audio/lexicon.toml) vale para todos os
+# episódios — RAIN-V é sempre "Rain Five" (TTS: "Rêin Fáiv"). Este episódio
+# não tem ajuste próprio. Os sinais do RTL (write_enable, retire_valid,
+# request_valid), as máscaras, os endereços e os valores em hexadecimal não são
+# falados; a narração usa "a leitura" (load), "a gravação" (store), "a escrita"
+# (writeback, no banco) e "a execução" (Execute).
+
+# Trilha: composição original do projeto, sintetizada por código
+# (src/rainv/audio/music.py). Para usar uma faixa de terceiros, troque por
+#   file = "audio/music/<arquivo>.wav" + title, author, source, license, url, attribution
+# (todos obrigatórios; a licença precisa permitir uso e distribuição do vídeo).
+[music]
+track = "rainv-estudo"
+
+# Mixagem (dB relativos ao alvo de loudness da narração; EBU R128 via FFmpeg).
+[mix]
+speech_lufs = -16.0      # narração normalizada para este alvo (fala isolada)
+music_open_db = -6.0     # trilha na abertura (cena 1) e no encerramento (cena 8)
+music_body_db = -11.0    # trilha nos respiros das cenas 2–7
+music_duck_db = -19.0    # trilha sob a fala (≈ 15–20 dB abaixo da narração)
+music_open_duck_db = -14.0  # sob a fala da abertura e do encerramento (trilha mais presente)
+duck_attack = 0.30       # s: a trilha começa a baixar antes da fala
+duck_hold = 1.5          # s: pausas menores que isto não levantam a trilha (sem "bombeamento")
+duck_release = 0.70      # s: e volta devagar depois dela
+fade_in = 1.0            # s
+fade_out = 2.0           # s (termina exatamente no fim do vídeo)
+true_peak_max = -1.5     # dBTP do arquivo final
+final_lufs = -16.0       # loudness integrado do áudio final
+
+[[lines]]
+id = "01a"
+scene = 1
+start = 1.05
+anchor = "0,30 — logo, título e subtítulo entram"
+end_by = 3.60
+visible = "RAIN-V · EP 06 · Memory e Writeback: o resultado vira estado"
+text = "RAIN-V: o resultado vira estado."
+
+[[lines]]
+id = "02a"
+scene = 2
+start = 5.75
+anchor = "5,60 — coluna \"de Execute\": 0x100, \"endereço\", 0 + 0x100; legenda 02a"
+end_by = 9.70
+visible = "Execute já calculou o endereço: rs1 + imediato."
+text = "A execução já somou a base e o deslocamento: é o endereço."
+
+[[lines]]
+id = "02b"
+scene = 2
+start = 10.05
+anchor = "9,90 — legenda 02b; a moldura do estágio pisca"
+end_by = 13.30
+visible = "Memory e Writeback são um só estágio."
+text = "Memória e escrita no banco: um só estágio."
+
+[[lines]]
+id = "03a"
+scene = 3
+start = 14.25
+anchor = "14,20 — porta da L0, linha 0x100, \"lido\" 0x55; legenda 03a"
+end_by = 16.10
+visible = "Load: a RAM devolve o dado, que vai para o registrador."
+text = "A leitura pede a palavra."
+
+[[lines]]
+id = "03b"
+scene = 3
+start = 16.45
+anchor = "16,20 — \"para o banco\" 0x55, \"memória\", escreve? 0001; tique 19,40: x5 = 0x55"
+end_by = 20.90
+visible = "Load: a RAM devolve o dado, que vai para o registrador."
+text = "A memória devolve o dado, e o x cinco o recebe na borda."
+
+[[lines]]
+id = "03c"
+scene = 3
+start = 21.25
+anchor = "21,00 — salto ao ciclo 9: sw x6 (0xAA, \"na borda\"), addi x8; legenda 03b"
+end_by = 25.10
+visible = "Store: a RAM muda na borda; nenhum registrador é escrito."
+text = "Agora uma gravação: o dado vai para a memória, mas só na borda."
+
+[[lines]]
+id = "03d"
+scene = 3
+start = 25.45
+anchor = "25,20 — tique: M[0x108] = 0xAA e x8 = 3 na mesma borda"
+end_by = 29.30
+visible = "Store: a RAM muda na borda; nenhum registrador é escrito."
+text = "Os dois mudam juntos. A gravação não escreve no banco."
+
+[[lines]]
+id = "04a"
+scene = 4
+start = 30.25
+anchor = "30,20 — as 4 portas acendem em sequência; legenda 04a"
+end_by = 32.50
+visible = "Quatro lanes, quatro portas: nenhum acesso espera por outro."
+text = "Quatro lanes, quatro portas."
+
+[[lines]]
+id = "04b"
+scene = 4
+start = 32.85
+anchor = "32,60 — painel memory_arbiter.v:26-28"
+end_by = 35.70
+visible = "Quatro lanes, quatro portas: nenhum acesso espera por outro."
+text = "Sem árbitro: todo pedido é atendido."
+
+[[lines]]
+id = "04c"
+scene = 4
+start = 36.05
+anchor = "35,80 — ciclo 10: só a L1 pede; legenda 04b"
+end_by = 39.30
+visible = "Lane inválida não faz pedido: não lê nem escreve a RAM."
+text = "Lane vazia, ou sem acesso, não faz pedido."
+
+[[lines]]
+id = "05a"
+scene = 5
+start = 40.25
+anchor = "40,20 — salto ao ciclo 23: sw x13 e lw x14, ambos em 0x110"
+end_by = 43.50
+visible = "No mesmo ciclo, o lw vê o sw da lane mais antiga."
+text = "Mesmo endereço, mesmo ciclo: grava e lê."
+
+[[lines]]
+id = "05b"
+scene = 5
+start = 43.85
+anchor = "43,60 — as duas portas vão à linha 0x110, que vale 0"
+end_by = 45.90
+visible = "No mesmo ciclo, o lw vê o sw da lane mais antiga."
+text = "A memória ainda guarda zero."
+
+[[lines]]
+id = "05c"
+scene = 5
+start = 46.25
+anchor = "46,00 — cadeia da porta da L1: RAM 0 → store da L0 0x77 → lido 0x77"
+end_by = 50.90
+visible = "No mesmo ciclo, o lw vê o sw da lane mais antiga."
+text = "Mas a porta da leitura aplica a gravação da lane mais antiga, e entrega o dado novo."
+
+[[lines]]
+id = "05d"
+scene = 5
+start = 51.25
+anchor = "51,00 — painel memory_4wide.v:59-62 (older<r); legenda 05b"
+end_by = 54.90
+visible = "Nunca o de uma lane mais jovem: é a ordem do programa."
+text = "Lanes mais jovens nunca entram: ordem do programa."
+
+[[lines]]
+id = "05e"
+scene = 5
+start = 55.25
+anchor = "55,00 — tique: M[0x110] = 0x77 e x14 = 0x77; legenda 05c em 55,80"
+end_by = 59.30
+visible = "Na borda: M[0x110] = 0x77 e x14 = 0x77."
+text = "Na borda, a memória e o x catorze recebem o mesmo valor."
+
+[[lines]]
+id = "06a"
+scene = 6
+start = 60.25
+anchor = "60,20 — tique ao ciclo 25: add x15 e lw x16"
+end_by = 62.90
+visible = "(sem legenda)"
+text = "Agora, uma soma e outra leitura."
+
+[[lines]]
+id = "06b"
+scene = 6
+start = 63.25
+anchor = "63,00 — muxes do writeback; seleção em 64,20; legenda 06a"
+end_by = 66.50
+visible = "O writeback escolhe: resultado de Execute ou dado da memória."
+text = "Escolhe: da execução, ou da memória."
+
+[[lines]]
+id = "06c"
+scene = 6
+start = 66.85
+anchor = "66,80 — painel writeback_unit.v:36-38; escreve? 0011; legenda 06b"
+end_by = 70.40
+visible = "Escreve só se: válida, escreve registrador, sem erro e rd ≠ x0."
+text = "Só se vale, sem erro, e fora do x zero."
+
+[[lines]]
+id = "06d"
+scene = 6
+start = 70.75
+anchor = "70,60 — tique: x15 = 0xEE e x16 = 0x77"
+end_by = 72.95
+visible = "Escreve só se: válida, escreve registrador, sem erro e rd ≠ x0."
+text = "Duas escritas, uma borda."
+
+[[lines]]
+id = "07a"
+scene = 7
+start = 73.25
+anchor = "73,00 — linha do tempo do T1; legenda 07a"
+end_by = 76.50
+visible = "Aposentar = sair válida de Memory/Writeback, sempre em ordem."
+text = "Aposentar é sair válida, sempre em ordem."
+
+[[lines]]
+id = "07b"
+scene = 7
+start = 76.70
+anchor = "74,20–80,20 — varredura dos ciclos 0–18 (✕ nos ciclos 6, 10, 15, 18)"
+end_by = 80.20
+visible = "Aposentar = sair válida de Memory/Writeback, sempre em ordem."
+text = "Anuladas nunca chegam válidas: nada para desfazer."
+
+[[lines]]
+id = "07c"
+scene = 7
+start = 80.55
+anchor = "80,40 — \"17 aposentadas · 12 escritas · 19 ciclos\"; legenda 07b"
+end_by = 84.30
+visible = "Aposentadas ≠ escritas: 17 saíram, só 12 escreveram registrador."
+text = "Dezessete saíram; só doze escreveram."
+
+[[lines]]
+id = "08a"
+scene = 8
+start = 85.25
+anchor = "85,00 — resumo; \"Próximo\" em 86,50"
+end_by = 89.50
+visible = "4 portas · ordem de programa · aposentadoria em ordem · Próximo: um programa completo, ciclo a ciclo"
+text = "Quatro portas, e tudo sempre em ordem."
