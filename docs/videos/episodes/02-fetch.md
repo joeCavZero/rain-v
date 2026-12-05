@@ -1,7 +1,8 @@
 # EP 02 — Fetch: buscar 4 e prever o caminho
 
-> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Sem narração
-> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
+> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Narração pt-BR opcional e complementar ([02-fetch-narration.md](02-fetch-narration.md))
+> Status: **implementado** (G1 e G2 em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md); G3 em [AUDIT_G3_EP02.md](../../AUDIT_G3_EP02.md), 2026-12-04; G4 pendente em [AUDIT_G4_EP02.md](../../AUDIT_G4_EP02.md)) · RTL: commit `2d61cd6`
+> Especificação visual: [02-fetch-visual.md](02-fetch-visual.md) · Dados: `videos/data/t1_frontend.json`
 
 ## A. Objetivo didático
 
@@ -46,6 +47,7 @@ combinacional.
 - **Texto na tela (exato):**
   > "RAIN-V"
   > "EP 02 · Fetch: buscar 4 e prever o caminho"
+  > Rótulos: mini-mapa "Fetch", "Fila", "Decode/Issue", "Execute", "Mem/WB"
 - **Verilog / Sinais:** nenhum.
 - **Relação com o RTL:** —
 - **Notas Manim:** `SeriesIntro(2, ...)`.
@@ -61,6 +63,7 @@ combinacional.
 - **Texto na tela (exato):**
   > "A cada ciclo, o PC seleciona 4 instruções consecutivas."
   > "Sem desvio previsto: próximo PC = PC + 16."
+  > Rótulos: "PC" · "ROM" · "Fetch" · lanes "L0"…"L3" · "+16" · relógio "ciclo 0" … "ciclo 2"
 - **Verilog:** `program_counter.v:10-14`
   ```verilog
   always @(posedge clk) begin
@@ -83,8 +86,9 @@ combinacional.
   cadeado: só há 1 vaga.
 - **Movimento/transições:** push 0,6 s; pop 0,4 s; cadeado com tremor.
 - **Texto na tela (exato):**
-  > "Cada entrada guarda a instrução, seu PC e a previsão feita no fetch."
-  > "Ciclo 3: só 1 vaga. Um grupo precisa de 4 — o fetch espera."
+  > "Cada entrada guarda a instrução, PC e previsão feita no Fetch."
+  > "Ciclo 3: só 1 vaga. Um grupo precisa de 4 — Fetch espera."
+  > Rótulos: "Fila" · índices "0"…"7" · "head" · "tail" · "ocupação: 0" … "ocupação: 7" · "vagas: 8" … "vagas: 1" · "Decode/Issue" · "instrução" · "PC" · "previsão" · relógio "ciclo 0" … "ciclo 3"
 - **Verilog:** `instruction_queue.v:38`
   ```verilog
   assign can_push = (DEPTH - occupancy) >= 4;
@@ -105,6 +109,7 @@ combinacional.
 - **Texto na tela (exato):**
   > "Depois de 0x30, buscar 0x34 ou voltar para 0x2C?"
   > "O desvio só é resolvido em Execute. O Fetch precisa adivinhar antes."
+  > Rótulos: "não tomado" · "tomado" · "?" · "Fetch" · "Fila" · "Decode/Issue" · "Execute" · "ciclo n" · "n + 1" · "n + 2" · "≥ 2 ciclos"
 - **Verilog:** nenhum.
 - **Sinais/valores:** —
 - **Relação com o RTL:** resolução em EX (`resolve_*` vêm do ID/EX, `central_processing_unit.v:102-107`).
@@ -113,7 +118,7 @@ combinacional.
 ### Cena 5 — BTB e contador de 2 bits (00:42–00:58, 16 s)
 - **Objetivo:** explicar as duas tabelas e como combinam.
 - **Visual:** dois painéis. Esquerda: `BTBTable` com 16 linhas (mostrar
-  índices 11–13), colunas `válido · tag · alvo · tipo`; entrada 12 =
+  índices 11–14, um por slot consultado; G3), colunas `válido · tag · alvo · tipo`; entrada 12 =
   `1 · 0 · 0x2C · condicional`. Direita: `CounterFSM` com 4 estados em
   linha `00 · 01 · 10 · 11` (rótulos "forte NT", "fraco NT", "fraco T",
   "forte T"); estados `10` e `11` sombreados como "prevê tomado". O
@@ -125,6 +130,7 @@ combinacional.
   > "BTB: este PC é um desvio? Para onde ele vai?"
   > "Contador de 2 bits: ele costuma ser tomado?"
   > "Previsto tomado = acerto no BTB E (contador ≥ 10 ou salto incondicional)."
+  > Rótulos: "BTB" · "16 entradas" · "índice" · "válido" · "tag" · "alvo" · "tipo" · "condicional" · "acerto" · "índice = PC[5:2]" · "tag = PC[31:6]" · "Contador de 2 bits" · "64 contadores" · "índice = PC[7:2]" · "forte NT" · "fraco NT" · "fraco T" · "forte T" · "prevê tomado" · "tomado" · "não tomado" · "contador 12" · "estado após o ciclo 9"
 - **Verilog:** `branch_control.v:133-134`
   ```verilog
   assign slot_taken[g] = (ENABLE != 0) && fetch_valid[g] && btb_hit[g] &&
@@ -147,7 +153,8 @@ combinacional.
 - **Texto na tela (exato):**
   > "O grupo é cortado no primeiro desvio previsto tomado."
   > "O PC salta direto para o alvo: 0x2C."
-  > "Ciclo 12: a próxima volta do laço já está na fila — sem bolha."
+  > "Ciclo 12: a próxima volta já está na fila — sem bolha."
+  > Rótulos: "não entram" · "push" · "L3…L0" · "Janela" · relógio "ciclo 10" … "ciclo 12" · e os da cena 3
 - **Verilog:** `branch_control.v:193-196`
   ```verilog
   assign pc_load       = buffer_flush || (fetch_enable && (|first_taken));
@@ -169,8 +176,9 @@ combinacional.
   previsto T ✓" (10→11); ciclo 14 "não tomado, previsto T ✗" (11→10).
 - **Movimento/transições:** cada evento 3 s; ✗ em vermelho, ✓ em verde.
 - **Texto na tela (exato):**
-  > "Cada desvio resolvido em Execute treina o contador e o BTB."
+  > "Resolvido em Execute, treina o contador; se tomado, também o BTB."
   > "Quando a previsão erra, a CPU corrige o caminho (EP 04)."
+  > Rótulos: "fim do ciclo 9" · "fim do ciclo 13" · "fim do ciclo 14" · "real: tomado" · "real: não tomado" · "previsto: tomado" · "previsto: não tomado" · "BTB[12] ← 0x2C" · e os estados da cena 5
 - **Verilog:** nenhum.
 - **Sinais/valores:** contador 12: `01` (ciclos 0–9) → `10` (10–13) → `11` (14) → `10` (15–18) — [reference-traces §1.3](../reference-traces.md#13-estado-do-preditor-e-do-btb-para-o-blt-pc-0x30).
 - **Relação com o RTL:** `branch_control.v:199-218`; `branch_predictor.v:50-59`.
@@ -178,7 +186,7 @@ combinacional.
 
 ### Cena 8 — Encerramento (01:25–01:30, 5 s)
 - **Texto na tela (exato):**
-  > "PC + 16 · fila de 8 · prever antes de saber"
+  > "PC + 16 · fila de 8 · prever o caminho"
   > "Próximo: Decode e Issue — quem pode ir agora?"
 - **Notas Manim:** `SeriesOutro`.
 
@@ -215,4 +223,6 @@ T1 — [reference-traces.md §1.1 e §1.3](../reference-traces.md#1-programa-can
 - **Cria:** `InstructionQueue`, `BTBTable`, `CounterFSM`, `ControlSignal`, `BitMask`.
 - **Reutiliza:** `StageBlock`, `InstrToken`, `ClockIndicator`, `VerilogPanel`, `PipelineMiniMap`.
 - **Reutilizado por:** EP03 (fila/janela), EP04 (recuperação: PC ← alvo correto), EP07 (laço previsto).
+- **G3 (2026-12-04):** textos das cenas 3, 6, 7 e 8 revisados (B-14, B-15 e
+  fidelidade do treino do BTB); detalhes em [AUDIT_G3_EP02.md](../../AUDIT_G3_EP02.md) §C.
 - **Risco:** cena 5 densa — mostrar BTB e FSM em sequência (BTB 0:42–0:50, FSM 0:50–0:58) se o contact sheet ficar carregado.

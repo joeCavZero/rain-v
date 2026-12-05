@@ -6,8 +6,10 @@ Uso (de qualquer diretório; use o Python do ambiente ``videos/.venv``):
     python videos/tools/produce.py list
     python videos/tools/produce.py status [NN]
     python videos/tools/produce.py doctor
-    python videos/tools/produce.py narration NN [--fala ID ...] [--forcar] [--baixar-voz]
+    python videos/tools/produce.py narration NN [--fala ID ...] [--forcar] [--baixar-voz] [--permitir-pago]
+    python videos/tools/produce.py voice-samples NN [--candidata ID ...] [--permitir-pago] [--asr-python PY]
     python videos/tools/produce.py audio NN [--preview]   # remixa e junta ao último render
+    python videos/tools/produce.py pronunciation NN [--termo T ...] [--candidato "T=texto" ...] [--asr-python PY]
     python videos/tools/produce.py preview NN        # 854×480 @ 30 fps
     python videos/tools/produce.py render NN         # 1920×1080 @ 30 fps (fontes oficiais obrigatórias)
     python videos/tools/produce.py validate NN [--preview]
@@ -21,7 +23,8 @@ Saídas: ``videos/renders/previews/rainv_epNN_preview.mp4`` e
 manifesto saem com narração e trilha (mixagem em
 ``videos/renders/audio/rainv_epNN_mix.wav``). Código de saída ≠ 0 em falha.
 Nenhuma instalação é feita por este script; o único download possível é o
-do modelo de voz, e só com ``--baixar-voz``.
+do modelo de voz do Piper, e só com ``--baixar-voz``. Serviços de TTS pagos só
+são chamados com ``--permitir-pago`` e credencial no ambiente.
 """
 
 from __future__ import annotations
@@ -123,12 +126,64 @@ def cmd_render(args) -> int:
 
 def cmd_narration(args) -> int:
     ep = _load().get(args.episode)
-    res = _pipeline().narration_step(ep, only=args.fala, force=args.forcar, download=args.baixar_voz)
+    res = _pipeline().narration_step(ep, only=args.fala, force=args.forcar, download=args.baixar_voz,
+                                     allow_paid=True if args.permitir_pago else None)
     for m in res.messages:
         print(m if res.ok or m == res.messages[0] else f"  ✗ {m}")
     print("Falas encaixadas nas janelas do roteiro." if res.ok else
           "As falas acima não cabem: simplifique o texto em audio.toml (não acelere a voz) e rode de novo.")
     return EXIT_OK if res.ok else EXIT_FAIL
+
+
+def cmd_pronunciation(args) -> int:
+    from rainv.audio import narration, pronunciation
+
+    ep = _load().get(args.episode)
+    if not ep.audio:
+        print(f"erro: {ep.label} não tem áudio no manifesto", file=sys.stderr)
+        return EXIT_FAIL
+    cands: dict[str, list[str]] = {}
+    for c in args.candidato or []:
+        if "=" not in c:
+            print(f"erro: --candidato espera \"TERMO=texto\", recebeu {c!r}", file=sys.stderr)
+            return EXIT_USAGE
+        k, v = c.split("=", 1)
+        cands.setdefault(k.strip(), []).append(v.strip())
+    script = narration.load(ep.audio_path)
+    out = Path(args.saida) if args.saida else None
+    rep = pronunciation.run(script, only=args.termo, candidates=cands, asr_python=args.asr_python,
+                            synth=not args.sem_sintese, outdir=out)
+    base = out or pronunciation.OUT_ROOT / f"ep{ep.number}"
+    print(f"\nRelatório: {base / 'relatorio.md'}")
+    if rep["demo"]:
+        print(f"Demonstração: {base / rep['demo']}")
+    print(f"Transcrição: {rep['asr']}")
+    print("Suspeitas:" if rep["flags"] else "Suspeitas: nenhuma sinalizada automaticamente")
+    for k, v in rep["flags"].items():
+        print(f"  - {k}: {'; '.join(v)}")
+    print(f"\n{pronunciation.LISTENING_NOTICE}")
+    return EXIT_OK
+
+
+def cmd_voice_samples(args) -> int:
+    from rainv.audio import voice_samples
+
+    cfg = voice_samples.load_config(Path(args.config) if args.config else voice_samples.CONFIG)
+    if args.episode != cfg.episode:
+        print(f"erro: {args.config or 'voice_candidates.toml'} define o trecho do EP{cfg.episode}, "
+              f"não do EP{args.episode}", file=sys.stderr)
+        return EXIT_USAGE
+    out = Path(args.saida) if args.saida else voice_samples.OUT
+    rep = voice_samples.run(cfg, allow_paid=True if args.permitir_pago else None, asr_python=args.asr_python,
+                            outdir=out, only=args.candidata, refresh=args.nova_tomada)
+    missing = [r for r in rep["results"] if not r["generated"]]
+    print(f"\nRelatório: {out / 'relatorio.md'}")
+    if rep["comparison"]:
+        print(f"Para ouvir: {out / rep['comparison']}")
+    for r in missing:
+        print(f"  pendente {r['id']} ({r['label']}): {r['reason']}")
+    print(f"\n{voice_samples.LISTENING_NOTICE}")
+    return EXIT_OK
 
 
 def cmd_audio(args) -> int:
@@ -216,7 +271,28 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fala", action="append", metavar="ID", help="regerar só esta fala (pode repetir)")
     s.add_argument("--forcar", action="store_true", help="regerar todas as falas (muda os bytes: o Piper não é determinístico)")
     s.add_argument("--baixar-voz", action="store_true", help="baixar o modelo de voz se faltar (~63 MB)")
+    s.add_argument("--permitir-pago", action="store_true",
+                   help="autoriza chamar um serviço de TTS pago (a credencial vem do ambiente)")
     s.set_defaults(func=cmd_narration)
+    s = sub.add_parser("voice-samples", help="mesmo trecho em cada voz candidata (audio/voice_candidates.toml)")
+    s.add_argument("episode", metavar="NN", help="episódio do trecho (ex.: 01)")
+    s.add_argument("--candidata", action="append", metavar="ID", help="só esta candidata (pode repetir)")
+    s.add_argument("--permitir-pago", action="store_true",
+                   help="autoriza chamar serviços de TTS pagos (a credencial vem do ambiente)")
+    s.add_argument("--nova-tomada", action="store_true", help="ignora o cache e gera de novo")
+    s.add_argument("--asr-python", metavar="PY", help="Python com faster-whisper para a transcrição automática (opcional)")
+    s.add_argument("--config", metavar="TOML", help="outro arquivo de candidatas")
+    s.add_argument("--saida", metavar="DIR", help="pasta de saída (padrão: videos/renders/voice_comparison)")
+    s.set_defaults(func=cmd_voice_samples)
+    s = sub.add_parser("pronunciation", help="amostras, fonemas e transcrição dos termos técnicos (para escuta humana)")
+    s.add_argument("episode", metavar="NN", help="número do episódio (ex.: 01)")
+    s.add_argument("--termo", action="append", metavar="T", help="só este termo do léxico (pode repetir)")
+    s.add_argument("--candidato", action="append", metavar="T=texto",
+                   help="variante a comparar com o léxico, ex.: \"RAIN-V=Rêin Fáiv\" (pode repetir)")
+    s.add_argument("--asr-python", metavar="PY", help="Python com faster-whisper para a transcrição automática (opcional)")
+    s.add_argument("--sem-sintese", action="store_true", help="só localizar termos e aplicar o léxico (sem gerar áudio)")
+    s.add_argument("--saida", metavar="DIR", help="pasta de saída (padrão: videos/renders/pronuncia/epNN)")
+    s.set_defaults(func=cmd_pronunciation)
     ep_cmd("audio", cmd_audio, "mixa narração + trilha e junta ao último render (sem renderizar de novo)", True)
     ep_cmd("preview", cmd_preview, "renderiza a prévia 854×480 @ 30 fps e valida")
     ep_cmd("render", cmd_render, "renderiza o final 1920×1080 @ 30 fps e valida")

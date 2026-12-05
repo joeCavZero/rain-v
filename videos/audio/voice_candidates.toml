@@ -1,0 +1,61 @@
+# Comparação de vozes para a narração da série (Fase 7).
+#
+# `produce.py voice-samples 01` lê este arquivo, gera o MESMO trecho do EP01
+# com cada candidata (num só bloco narrativo, sem cortar em falas) e monta
+# renders/voice_comparison/ com os WAVs, comparacao.wav e relatorio.md.
+#
+# A referência é a narração ATUAL do EP01: as falas aprovadas (Piper,
+# pt_BR-cadu-medium), na ordem do trecho. Nada aqui substitui a narração dos
+# episódios: a escolha é do responsável, depois de ouvir.
+#
+# Candidatas de nuvem só são geradas com credencial no ambiente E com
+# --permitir-pago; sem isso entram no relatório como "não gerada".
+#
+# DECISÃO (2026-12-05): o responsável escolheu a voz R, a narração atual
+# (Piper pt_BR-cadu-medium). A e B foram avaliadas e NÃO selecionadas; C não
+# chegou a ser gerada. Este arquivo fica como registro e para comparações
+# futuras; ele não altera a narração dos episódios.
+
+[passage]
+episode = "01"
+# falas do EP01, nesta ordem: o texto vem do audio.toml (nada é reescrito aqui)
+lines = ["03a", "03b", "03c", "04a", "04b", "07b"]
+# O trecho cobre: a marca RAIN-V; explicação técnica (lanes, L0, busca, fila);
+# pausas naturais (":" e ","); mudança de entonação (contraste "quase quatro"
+# / "menos de um").
+
+# Direção de voz para motores que aceitam instruções de estilo.
+[direction]
+style = """Fale em português brasileiro, com voz masculina adulta, tom natural e didático. \
+Explique como um apresentador de tecnologia conversando com o público. Use pausas suaves, \
+ritmo moderado e pequenas variações de entonação. Evite voz de anúncio, leitura monótona e \
+entusiasmo artificial. Pronuncie RAIN-V como Rain Five."""
+
+[[candidate]]
+id = "A"
+label = "Kokoro-82M · pm_alex"
+engine = "kokoro"
+model = "kokoro-v1.0"
+voice = "pm_alex"
+speed = 0.9  # 1,0 deu ~2,9 palavras/s, mais rápido que o ritmo didático da série (~2,0–2,5 com pausas)
+cost = "0 (local, CPU)"
+terms = "pesos Apache-2.0; uso comercial permitido; sem atribuição obrigatória"
+
+[[candidate]]
+id = "B"
+label = "Kokoro-82M · pm_santa"
+engine = "kokoro"
+model = "kokoro-v1.0"
+voice = "pm_santa"
+speed = 0.9
+cost = "0 (local, CPU)"
+terms = "pesos Apache-2.0; uso comercial permitido; sem atribuição obrigatória"
+
+[[candidate]]
+id = "C"
+label = "Google Cloud TTS · Chirp 3: HD Charon"
+engine = "google"
+voice = "pt-BR-Chirp3-HD-Charon"
+speed = 1.0
+cost = "cota gratuita mensal de 1 milhão de caracteres para Chirp 3: HD (⚠ conferir a tabela vigente); os dois episódios somam ~2 mil"
+terms = "exige conta Google Cloud com faturamento ativo; termos do Google Cloud para a saída de TTS"

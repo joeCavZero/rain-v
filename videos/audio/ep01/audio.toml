@@ -23,6 +23,10 @@ doc = "docs/videos/episodes/01-overview-narration.md"
 # folga mínima entre o fim de uma fala e o início da seguinte (respiração)
 min_gap = 0.35
 
+# Voz da série: ESCOLHIDA pelo responsável em 2026-12-05 (voz "R" da comparação
+# da Fase 7, docs/videos/narration-voice-comparison.md). Kokoro (A, B) e os
+# motores de nuvem ficam como infraestrutura experimental; não troque o motor
+# sem nova escolha humana (trocar regera todas as falas aprovadas).
 [voice]
 engine = "piper"
 model = "pt_BR-cadu-medium"
@@ -33,14 +37,10 @@ noise_w = 0.333
 # silêncio inserido entre frases de uma mesma fala (s)
 sentence_silence = 0.22
 
-# Pronúncia: grafia do texto narrado -> grafia enviada ao TTS (palavra inteira,
-# diferencia maiúsculas). A escolha "Rêin vê" para RAIN-V é ⚠ pendente de
-# confirmação no G4.
+# Pronúncia: o léxico da SÉRIE (audio/lexicon.toml) vale para todos os
+# episódios — RAIN-V é sempre "Rain Five" (TTS: "Rêin Fáiv"). Aqui ficam só
+# ajustes deste episódio: "grafia" = "texto ao TTS" ou tabela completa.
 [lexicon]
-"RAIN-V" = "Rêin vê"
-"lanes" = "lêins"
-"lane" = "lêin"
-"L0" = "Éle zero"
 
 # Trilha: composição original do projeto, sintetizada por código
 # (src/rainv/audio/music.py). Para usar uma faixa de terceiros, troque por

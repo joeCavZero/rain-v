@@ -142,10 +142,13 @@ def audio_checks(ep: Episode) -> list[Check]:
         script = narration.load(ep.audio_path)
     except narration.NarrationError as exc:
         return out + [Check(f"{ep.label} áudio", False, str(exc))]
-    onnx, _ = tts.model_files(script.voice.model)
-    out.append(Check(f"{ep.label} voz", onnx.is_file(),
-                     f"{script.voice.model} ({'presente' if onnx.is_file() else 'ausente: produce.py narration ' + ep.number + ' --baixar-voz'}; só para regerar falas)",
-                     blocking=False))
+    from rainv.audio import providers
+
+    v = script.voice
+    probs = providers.get(v.engine).problems(script.spec(script.lines[0]))
+    out.append(Check(f"{ep.label} voz", not probs,
+                     f"{v.engine} · {v.voice or v.model} ("
+                     + ("presente" if not probs else "; ".join(probs)) + "; só para regerar falas)", blocking=False))
     takes = narration.load_takes(script)
     old = narration.stale(script, takes)
     out.append(Check(f"{ep.label} falas", not old, "todas atualizadas" if not old else
@@ -156,7 +159,7 @@ def audio_checks(ep: Episode) -> list[Check]:
 
 
 def narration_step(ep: Episode, only: list[str] | None = None, force: bool = False, download: bool = False,
-                   log=print) -> StepResult:
+                   log=print, allow_paid: bool | None = None) -> StepResult:
     """Gera/atualiza as falas, confere o encaixe e reescreve a tabela do documento."""
     from rainv.audio import narration, tts
     from rainv.utils.storyboard import scene_plan
@@ -166,17 +169,29 @@ def narration_step(ep: Episode, only: list[str] | None = None, force: bool = Fal
     script = narration.load(ep.audio_path)
     takes = narration.load_takes(script)
     todo = only or ([ln.id for ln in script.lines] if force else [ln.id for ln in narration.stale(script, takes)])
-    onnx, _ = tts.model_files(script.voice.model)
-    if todo and not onnx.is_file():  # o modelo só é preciso para gerar falas
-        if not download:
-            raise ProductionError(f"modelo de voz {script.voice.model} ausente em {tts.MODELS}; para baixá-lo "
-                                  f"(~63 MB, rhasspy/piper-voices): produce.py narration {ep.number} --baixar-voz")
-        log(f"Baixando o modelo de voz {script.voice.model} para {tts.MODELS}…")
-        tts.download_model(script.voice.model)
-    log(f"Narração {ep.label}: {len(todo)} fala(s) a gerar ({script.voice.engine}, {script.voice.model})"
+    from rainv.audio import providers
+
+    provider = providers.get(script.voice.engine, allow_paid=allow_paid)
+    if script.voice.engine == "piper":
+        onnx, _ = tts.model_files(script.voice.model)
+        if todo and not onnx.is_file():  # o modelo só é preciso para gerar falas
+            if not download:
+                raise ProductionError(f"modelo de voz {script.voice.model} ausente em {tts.MODELS}; para baixá-lo "
+                                      f"(~63 MB, rhasspy/piper-voices): produce.py narration {ep.number} --baixar-voz")
+            log(f"Baixando o modelo de voz {script.voice.model} para {tts.MODELS}…")
+            tts.download_model(script.voice.model)
+    if todo:
+        probs = provider.problems(script.spec(script.lines[0]))
+        if probs:
+            raise ProductionError(f"{script.voice.engine} indisponível: " + "; ".join(probs))
+    v = script.voice
+    log(f"Narração {ep.label}: {len(todo)} fala(s) a gerar ({v.engine}, {v.voice or v.model})"
         if todo else f"Narração {ep.label}: todas as {len(script.lines)} falas já estão atualizadas (nada regerado)")
     if todo:
-        takes = narration.generate(script, only=todo, log=log)
+        try:
+            takes = narration.generate(script, only=only, force=force and not only, log=log, provider=provider)
+        except (narration.NarrationError, providers.ProviderError) as err:
+            raise ProductionError(str(err)) from err
     durs = narration.durations(script, takes)
     probs = narration.fit_problems(script, durs, scene_plan(ep.number, ep.storyboard_path))
     if narration.update_doc(script, durs):
@@ -209,7 +224,7 @@ def build_mix(ep: Episode, log=print) -> tuple[Path, dict]:
                      for i, r in takes["lines"].items()}
     info["voice"] = {"engine": takes.get("engine"), "piper_tts": takes.get("piper_tts"), "model": takes.get("model"),
                      "model_sha256": takes.get("model_sha256"), **narration.summary(script, takes)["voice"]}
-    info["lexicon"] = script.lexicon
+    info["lexicon"] = script.lexicon.as_dict(script.voice.engine)
     info["mix_sha256"] = media.sha256(out)
     json_out = ep.mix_output(".json")
     json_out.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

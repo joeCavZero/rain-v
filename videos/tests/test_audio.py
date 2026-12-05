@@ -33,15 +33,16 @@ def test_script_loads_and_matches_manifest(script):
     assert script.voice.engine == "piper" and script.voice.model == "pt_BR-cadu-medium"
     assert script.language == "pt-BR" and len(script.lines) >= 15
     assert {ln.scene for ln in script.lines} == set(range(1, 9))  # toda cena tem narração
-    for ep_ in manifest.load().episodes.values():  # 02–07 continuam sem áudio
-        if ep_.number != "01":
+    for ep_ in manifest.load().episodes.values():  # 03–07 continuam sem áudio
+        if ep_.number not in ("01", "02"):
             assert ep_.audio is None
 
 
 def test_lexicon_applies_whole_words(script):
     spoken = {ln.id: script.spoken(ln) for ln in script.lines}
     assert "RAIN-V" not in " ".join(spoken.values())
-    assert "Rêin vê" in spoken["01a"]
+    assert spoken["01a"].startswith("Rêin Fáiv,")  # marca: "Rain Five" (léxico da série)
+    assert "Rêin vê" not in " ".join(spoken.values())  # grafia recusada na revisão humana
     assert all("lêin" not in ln.text for ln in script.lines)  # o texto narrado guarda a grafia normal
 
 
@@ -66,12 +67,12 @@ def test_starts_follow_anchored_events(script):
 
 
 def test_validation_catches_errors():
-    doc = {"narration": {"episode": "99", "doc": "x.md"}, "voice": {"engine": "edge", "model": "m", "speed": 1},
+    doc = {"narration": {"episode": "99", "doc": "x.md"}, "voice": {"engine": "edge", "model": "m", "tempo": 1},
            "lines": [{"id": "a", "scene": 1, "start": 2.0, "end_by": 1.0, "text": "x"},
                      {"id": "a", "scene": 1, "start": 1.0, "end_by": 3.0},
                      ], "music": {"file": "x.wav", "title": "t"}}
     errs = "\n".join(narration.validate(doc))
-    for frag in ("não suportado", "desconhecido 'speed'", "start 2.0 ≥ end_by", "id repetido", "'text' ausente",
+    for frag in ("não suportado", "desconhecido 'tempo'", "start 2.0 ≥ end_by", "id repetido", "'text' ausente",
                  "fora de ordem", "faixa externa sem author"):
         assert frag in errs, frag
 
@@ -211,7 +212,7 @@ def test_cli_narration_checks_without_regenerating(script, takes):
 
 
 def test_cli_narration_refuses_episode_without_audio():
-    r = run_tool("narration", "02")
+    r = run_tool("narration", "03")
     assert r.returncode == 1 and "não tem áudio" in r.stderr
 
 
@@ -225,4 +226,58 @@ def test_ep01_mp4_has_conforming_audio(preset_name):
         pytest.skip(f"{video.name} ainda não renderizado")
     a = media.probe_audio(video)
     assert a is not None, "MP4 sem faixa de áudio"
+    assert pipeline.audio_problems(ep, video) == []
+
+
+# ---- EP02: mesma voz, mesmo léxico, mesma trilha ------------------------------------
+@pytest.fixture(scope="module")
+def script02():
+    return narration.load(narration.script_path("02"))
+
+
+def test_ep02_script_same_voice_music_and_mix(script, script02):
+    assert manifest.load().get(2).audio_path == script02.path
+    assert script02.voice == script.voice  # pt_BR-cadu-medium, mesmos parâmetros
+    import tomllib
+
+    raw01, raw02 = (tomllib.loads(s.path.read_text(encoding="utf-8")) for s in (script, script02))
+    assert raw02["music"] == raw01["music"] and raw02["mix"] == raw01["mix"]
+    assert {ln.scene for ln in script02.lines} == set(range(1, 9))
+
+
+def test_ep02_brand_spoken_as_rain_five(script02):
+    brand = [ln for ln in script02.lines if "RAIN-V" in ln.text]
+    assert brand and all("Rêin Fáiv" in script02.spoken(ln) for ln in brand)
+
+
+def test_ep02_takes_are_current_fit_and_clean(script02):
+    takes = narration.load_takes(script02)
+    assert narration.stale(script02, takes) == []
+    durs = narration.durations(script02, takes)
+    assert narration.fit_problems(script02, durs, scene_plan("02")) == []
+    for ln in script02.lines:
+        x, sr = read_wav(script02.wav(ln))
+        edge = int(0.015 * sr)
+        for part in (x[:edge], x[-edge:]):
+            assert np.sqrt(np.mean(part ** 2)) < 10 ** (-30 / 20), ln.id
+        assert np.max(np.abs(x)) < 1.0
+
+
+def test_ep02_doc_table_in_sync(script02):
+    text = script02.doc_path.read_text(encoding="utf-8")
+    a = text.index(narration.DOC_START) + len(narration.DOC_START)
+    b = text.index(narration.DOC_END)
+    takes = narration.load_takes(script02)
+    assert text[a:b].strip() == narration.markdown_table(script02, narration.durations(script02, takes)).strip()
+
+
+@pytest.mark.parametrize("preset_name", ["preview", "final"])
+def test_ep02_mp4_has_conforming_audio(preset_name):
+    from rainv.production import pipeline
+
+    ep, preset = manifest.load().get(2), manifest.PRESETS[preset_name]
+    video = ep.output(preset)
+    if not video.is_file():
+        pytest.skip(f"{video.name} ainda não renderizado")
+    assert media.probe_audio(video) is not None, "MP4 sem faixa de áudio"
     assert pipeline.audio_problems(ep, video) == []

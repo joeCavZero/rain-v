@@ -59,6 +59,9 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 | [production-guide.md](production-guide.md) | arquitetura Python/Manim, pastas de `./videos`, componentes, render, verificação |
 | [episodes/01-overview-visual.md](episodes/01-overview-visual.md) | especificação visual G3 do EP01 (modelo para os demais) |
 | [episodes/01-overview-narration.md](episodes/01-overview-narration.md) | roteiro de narração do EP01 (falas, tempos, voz, verificação) |
+| [episodes/02-fetch-visual.md](episodes/02-fetch-visual.md) | especificação visual G3 do EP02 |
+| [episodes/02-fetch-narration.md](episodes/02-fetch-narration.md) | roteiro de narração do EP02 |
+| [narration-voice-comparison.md](narration-voice-comparison.md) | Fase 7: motores de TTS investigados, amostras de voz (Piper atual × Kokoro × Google) e próximos passos — **aguardando a escolha do responsável** |
 | [technical-validation.md](technical-validation.md) | fontes de verdade, afirmações proibidas, extração de traços, checklists |
 | [reference-traces.md](reference-traces.md) | valores ciclo a ciclo usados pelos roteiros |
 | [../agents/README.md](../agents/README.md) | fluxo entre agentes |
@@ -68,4 +71,9 @@ lembrete de 1 frase), mas a ordem acima é a recomendada.
 | Episódio | Roteiro | Revisão técnica | Implementação |
 | --- | --- | --- | --- |
 | 01 | completo; status **`implementado`** | G1 e G2 aprovados ([AUDIT_G1_G2.md](../AUDIT_G1_G2.md)); **G3 aprovado** ([AUDIT_G3_EP01.md](../AUDIT_G3_EP01.md), 2026-12-04), com [especificação visual](episodes/01-overview-visual.md); **G4 PENDENTE DE REVISÃO** ([AUDIT_G4_EP01.md](../AUDIT_G4_EP01.md)) | implementado e renderizado (2026-12-04): `videos/renders/final/rainv_ep01_final.mp4`, 1920×1080, 30 fps, 90,000 s, 2700 quadros, com narração pt-BR ([roteiro de narração](episodes/01-overview-narration.md)), trilha original e logotipo corrigido (arquivo não versionado; regenerar com `videos/tools/produce.py render 01`) |
-| 02–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 pendente | não iniciada; registrados como `planejado` em `videos/episodes.toml` (render recusado) |
+| 02 | completo; status **`implementado`** | G1 e G2 aprovados; **G3 aprovado** ([AUDIT_G3_EP02.md](../AUDIT_G3_EP02.md)), com [especificação visual](episodes/02-fetch-visual.md); **G4 PENDENTE DE REVISÃO** ([AUDIT_G4_EP02.md](../AUDIT_G4_EP02.md)) | implementado e renderizado (2026-12-04): `videos/renders/final/rainv_ep02_final.mp4`, 1920×1080, 30 fps, 90,000 s, 2700 quadros, traço do front-end `videos/data/t1_frontend.json`, narração ([roteiro](episodes/02-fetch-narration.md)) e a mesma trilha |
+| 03–07 | completo; status `revisado-técnico` | G1 e G2 **aprovados** na [auditoria de 2026-12-04](../AUDIT_G1_G2.md) (com pendências P3 registradas); G3 pendente | não iniciada; registrados como `planejado` em `videos/episodes.toml` (render recusado) |
+
+**Convenção permanente da marca:** RAIN-V se escreve "RAIN-V" e se pronuncia
+**"Rain Five"** em todos os episódios (léxico da série,
+[videos/audio/README.md](../../videos/audio/README.md#pronúncia)).

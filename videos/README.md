@@ -5,20 +5,23 @@ Código que produz os sete vídeos de 90 s descritos em
 **EP01 está implementado e renderizado** (1920×1080, 30 fps, 90,000 s,
 2700 quadros) com **narração pt-BR, trilha original e logotipo corrigido**
 (refinamento audiovisual de 2026-12-04) e aguarda a revisão humana —
-**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP01.md](../docs/AUDIT_G4_EP01.md)). Os episódios
-02–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
+**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP01.md](../docs/AUDIT_G4_EP01.md)); a pronúncia
+da marca foi corrigida para **"Rain Five"** e aguarda escuta. O **EP02 (Fetch)**
+também está implementado e renderizado (G3 aprovado, mesma voz e trilha) —
+**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP02.md](../docs/AUDIT_G4_EP02.md)). Os episódios
+03–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
 
 A especificação é a documentação; este código a segue:
 
 | Pergunta | Onde está a resposta |
 | --- | --- |
 | O que cada episódio mostra, com que texto e em que tempo | `docs/videos/episodes/NN-*.md` (roteiro/storyboard) |
-| Como o EP01 é desenhado (regiões, tipografia, sequência) | [`docs/videos/episodes/01-overview-visual.md`](../docs/videos/episodes/01-overview-visual.md) |
+| Como cada episódio é desenhado (regiões, tipografia, sequência) | [`01-overview-visual.md`](../docs/videos/episodes/01-overview-visual.md), [`02-fetch-visual.md`](../docs/videos/episodes/02-fetch-visual.md) |
 | Cores, fontes, tamanhos, movimento | [`docs/videos/visual-style.md`](../docs/videos/visual-style.md) → `src/rainv/theme.py` |
 | Componentes, nomes, render, verificação | [`docs/videos/production-guide.md`](../docs/videos/production-guide.md) |
 | Valores da CPU | traços em `data/` e [`docs/videos/reference-traces.md`](../docs/videos/reference-traces.md) |
-| Narração, trilha e mixagem | [`audio/README.md`](audio/README.md), [`docs/videos/episodes/01-overview-narration.md`](../docs/videos/episodes/01-overview-narration.md) |
-| Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`docs/AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md) |
+| Narração, pronúncia, trilha e mixagem | [`audio/README.md`](audio/README.md) (léxico da série: **RAIN-V = "Rain Five"**), [`01-overview-narration.md`](../docs/videos/episodes/01-overview-narration.md), [`02-fetch-narration.md`](../docs/videos/episodes/02-fetch-narration.md) |
+| Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md), [`AUDIT_G3_EP02.md`](../docs/AUDIT_G3_EP02.md), [`AUDIT_G4_EP02.md`](../docs/AUDIT_G4_EP02.md) |
 
 Mudança de conteúdo começa sempre pelo `.md` (com revisão), nunca pelo código.
 
@@ -29,9 +32,13 @@ videos/
 ├── README.md            este arquivo
 ├── episodes.toml        MANIFESTO da série: 7 episódios, status, G3, G4, módulo/classe, áudio
 ├── audio/               narração, trilha e mixagem (ver audio/README.md)
-│   ├── models/          modelos de voz do Piper (ignorado pelo Git)
-│   └── ep01/            audio.toml (fonte) + voice/*.wav e takes.json (falas preservadas)
-├── pyproject.toml       pacote rainv-videos; manim==0.22.1, pytest==9.2.0 (dev), piper-tts==1.9.0 (audio)
+│   ├── models/          modelos de voz locais: Piper, Kokoro (ignorado pelo Git)
+│   ├── lexicon.toml     léxico de pronúncia da SÉRIE (RAIN-V = "Rain Five"), texto por motor de TTS
+│   ├── voice_candidates.toml  comparação de vozes (trecho + até 3 candidatas)
+│   ├── ep01/            audio.toml (fonte) + voice/*.wav e takes.json (falas preservadas)
+│   └── ep02/            idem para o EP02
+├── pyproject.toml       pacote rainv-videos; manim==0.22.1, pytest==9.2.0 (dev), piper-tts==1.9.0 (audio),
+│                        kokoro-onnx==0.4.9 (kokoro)
 ├── requirements.lock    versões exatas instaladas (pip freeze)
 ├── manim.cfg            1920×1080, 16:9, 30 fps, fundo #0B1020, media_dir=./media
 ├── src/rainv/
@@ -50,7 +57,9 @@ videos/
 │   │   ├── icons.py     ✓, ✗, cadeado, forma de onda
 │   │   ├── anim.py      CrossFade, Shake
 │   │   └── brand.py     logotipo vetorial; gotas = um caminho Bézier contínuo (proposta pendente no G4)
-│   ├── audio/           narration.py (audio.toml, falas, encaixe), tts.py (Piper), music.py (trilha
+│   ├── audio/           narration.py (audio.toml, falas, encaixe), providers/ (motores de TTS: piper,
+│   │                    kokoro, google, openai, elevenlabs, azure), cache.py (cache por hash),
+│   │                    blocks.py (blocos narrativos), voice_samples.py (comparação), tts.py (Piper), music.py (trilha
 │   │                    original), mixing.py (EBU R128, ducking, limitador, mux), sync.py (evidências)
 │   ├── scenes/
 │   │   └── ep01_overview.py  Ep01Overview — as 8 cenas do EP01
@@ -91,6 +100,7 @@ videos/
 | PyAV | 19.0.2 | codificação (H.264) |
 | FFmpeg / ffprobe | 6.1.1 (`/usr/bin`) | verificação de duração; loudness (`ebur128`); AAC |
 | piper-tts / onnxruntime | 1.9.0 / 1.32.0 | narração (extra `audio`); voz `pt_BR-cadu-medium` (dados CC0) |
+| kokoro-onnx | 0.4.9 | candidata local de voz (extra `kokoro`; pesos Kokoro-82M Apache-2.0) — Fase 7: avaliada, não selecionada (a série segue com o Piper); experimental |
 | SciPy | 1.18.1 | trilha e mixagem (já vem com o Manim) |
 | Icarus Verilog | 12.0 | só para `tools/extract_trace.py` |
 | LaTeX | não necessário | usar `Text`/`MarkupText`/`Code`, nunca `Tex`/`MathTex` |
@@ -161,6 +171,9 @@ $P $T/produce.py list                  # episódios, status, G3, G4
 $P $T/produce.py status 01             # arquivos gerados e estado
 $P $T/produce.py doctor                # ambiente (não instala nada); ≠0 se bloqueado
 $P $T/produce.py narration 01          # falas da narração (só as alteradas) + encaixe nas janelas
+$P $T/produce.py pronunciation 01 [--asr-python PY]  # amostras, fonemas, transcrição e suspeitas (não aprova)
+$P $T/produce.py voice-samples 01 [--asr-python PY]  # mesmo trecho em cada voz candidata (não escolhe)
+$P $T/produce.py narration 01 --permitir-pago        # só se [voice] usar motor de nuvem pago (chave no ambiente)
 $P $T/produce.py audio 01 [--preview]  # remixa narração + trilha e junta ao último render
 $P $T/produce.py preview 01            # 854×480 @ 30 fps → renders/previews/rainv_ep01_preview.mp4
 $P $T/produce.py render 01             # 1920×1080 @ 30 fps → renders/final/rainv_ep01_final.mp4
@@ -180,7 +193,9 @@ $P $T/produce.py render-all            # só implementados com G3 aprovado; list
   a mixagem em `renders/audio/` e o MP4 final recebe AAC 48 kHz estéreo;
   a validação confere também a faixa de áudio (codec, taxa, canais,
   duração, loudness −16 ± 1 LUFS, pico verdadeiro ≤ −1,5 dBTP).
-- Render de 02–07 é recusado com o motivo ("não implementado").
+- Os mesmos comandos valem para `02`. Render de 03–07 é recusado com o
+  motivo ("não implementado"); `render-all` renderiza 01 e 02 e lista 03–07
+  como ignorados.
 - Não use `manim render -qh` direto: o preset força 60 fps.
 
 Scripts avulsos (mesmas funções): `tools/check_durations.py 01 [--preview|--plan-only|--json]`,

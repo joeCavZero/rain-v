@@ -7,7 +7,8 @@
 >
 > **Estado: G4 PENDENTE DE REVISÃO HUMANA** (ver §H). Atualizado em
 > 2026-12-04 com o refinamento audiovisual (logotipo corrigido, narração
-> pt-BR e trilha original): ver §I.
+> pt-BR e trilha original): ver §I. Atualizado de novo em 2026-12-04 com o
+> resultado da revisão humana e a correção da pronúncia da marca: ver §J.
 
 ## A. Identificação
 
@@ -19,10 +20,10 @@
 | Implementação | `videos/src/rainv/scenes/ep01_overview.py`, classe `Ep01Overview` |
 | Manifesto | `videos/episodes.toml`, `[episodes.01]` (`status = "implementado"`, `g3 = "aprovado"`, `g4 = "pendente"`) |
 | Vídeo final | `videos/renders/final/rainv_ep01_final.mp4` (não versionado; regenerável), **com áudio** desde o refinamento (§I) |
-| SHA-256 do vídeo | `71ba2b1d300dfcae09b85dd9a1ac678b29674b765cb0a810f974d9a4b5484b45` (versão com áudio, §I). Versão anterior, sem áudio: `d7065c35…76b91` |
+| SHA-256 do vídeo | `1cf12de0b9658e01d7f7ddb3dda1c0141170befe256206fd0430e68f0f1603ce` (pronúncia "Rain Five", §J). Anteriores: `71ba2b1d…84b45` (com áudio, "Rêin vê", §I) e `d7065c35…76b91` (sem áudio) |
 | Data | 2026-12-04 |
 | RTL | commit `2d61cd6` (traços T1/T4 com `rtl_dirty: false`); `src/` não foi alterado |
-| Repositório no render | `01d6a99` + alterações não commitadas desta tarefa (nenhum commit foi feito) |
+| Repositório no render | `642e175` (commit do responsável com a Fase 5) + alterações não commitadas da correção de pronúncia (§J; nenhum commit feito pelo agente). O vídeo (quadros) é o mesmo do render de `01d6a99`+Fase 5: só a faixa de áudio foi trocada |
 | Ambiente | CPython 3.12.3 · Manim Community 0.22.1 · FFmpeg 6.1.1 · Pillow 13.0.0 · Ubuntu 24.04 |
 | Fontes | Inter 4.0 (sistema) e JetBrains Mono 2.304 (usuário). Nenhuma fonte substituta no render final |
 
@@ -160,22 +161,26 @@ videos/.venv/bin/python videos/tools/check_durations.py 01
 
 | # | Pendência | Bloqueia |
 | --- | --- | --- |
-| G-1 | Revisão visual humana dos critérios E-1…E-9 | aprovação do G4 |
-| G-2 | Aprovação (ou correção) do logotipo vetorial (D-4), agora na versão corrigida de §I.1 | aprovação do G4 |
-| G-3 | Aceite dos desvios D-1, D-2, D-3 e D-6 | aprovação do G4 |
-| G-4 | Commit das alterações (a tarefa proibia commits; o render registra `01d6a99` + alterações locais) — após o commit, renderizar de novo para que o relatório cite um commit limpo | registro de proveniência |
+| G-1 | ~~Revisão visual humana dos critérios E-1…E-9~~ — **feita**: o responsável aprovou o visual (§J.1) | — |
+| G-2 | ~~Aprovação do logotipo vetorial (D-4) na versão de §I.1~~ — **aprovado** na revisão humana (§J.1) | — |
+| G-3 | Aceite explícito dos desvios D-1, D-2, D-3 e D-6: a revisão aprovou o vídeo como está, mas não citou os desvios um a um | confirmar no aceite final |
+| G-4 | Proveniência: a Fase 5 foi commitada pelo responsável (`642e175`); a correção de pronúncia (§J) está em alterações locais, sem commit (a tarefa proíbe commits) | registro de proveniência |
 | G-5 | Notação do `jal` em `reference-traces.md` (observação da §B.3) | não (EP01 não mostra a instrução) |
-| G-6 | Episódios 02–07: G3 pendente; registrados como `planejado` no manifesto | não para o EP01 |
-| G-7 | Escuta humana da narração e da trilha (E-10, E-11): o implementador não ouve o áudio; a verificação foi feita por medição e transcrição automática (§I.3–I.5) | aprovação do G4 |
-| G-8 | Pronúncia da marca: "RAIN-V" lido como "Rêin vê" (léxico do `audio.toml`) | aprovação do G4 |
-| G-9 | Licença da trilha original: o repositório não tem LICENSE; definir a licença do projeto (a trilha a segue) | publicação do vídeo |
+| G-6 | Episódios 03–07: G3 pendente, `planejado` no manifesto. EP02: G3 aprovado ([AUDIT_G3_EP02.md](AUDIT_G3_EP02.md)), implementado e renderizado com a mesma voz, léxico e trilha; G4 pendente ([AUDIT_G4_EP02.md](AUDIT_G4_EP02.md)) | não para o EP01 |
+| G-10 | Observação técnica do EP02: o padrão `fade_all_except` (um `FadeOut` em grupo) pode devolver objetos à cena se outro `FadeOut` do mesmo `play` remover um membro comum; no EP01 os quadros aprovados não mostram o problema, mas a correção do EP02 ([production-guide.md §3.0.1](videos/production-guide.md#301-implementado-ep02)) deve ser aplicada se a cena for alterada | não (vídeo aprovado visualmente) |
+| G-7 | ~~Escuta humana da narração e da trilha (E-10, E-11)~~ — **feita**: voz e trilha aprovadas (§J.1) | — |
+| G-8 | **Pronúncia da marca**: "Rêin vê" foi **recusada**; a nova pronúncia "Rain Five" (TTS "Rêin Fáiv", falas 01a e 03a regravadas) **ainda não foi ouvida** pelo responsável (§J) | **aprovação do G4** |
+| G-9 | Licença da trilha original: o repositório não tem LICENSE; proposta em [videos/audio/README.md §Licença da trilha](../videos/audio/README.md#licença-da-trilha-proposta) | publicação do vídeo |
 
 ## H. Estado
 
 **G4 PENDENTE DE REVISÃO HUMANA.**
 
-A implementação e as verificações automáticas estão completas e sem
-falhas conhecidas. O G4 só pode ser aprovado por revisão humana; ao
+A revisão humana aprovou visual, logotipo, voz e trilha e pediu uma única
+correção, a pronúncia da marca. A correção está feita e validada por medição
+e transcrição automática (§J), mas **o G4 não pode ser aprovado enquanto o
+responsável não ouvir e aceitar "Rain Five"** (G-8). O G4 só pode ser
+aprovado por revisão humana; ao
 aprovar, o revisor atualiza `g4 = "aprovado"` em `videos/episodes.toml`,
 o status do roteiro (`publicado`) e esta seção.
 
@@ -232,7 +237,7 @@ na referência (`docs/assets/rain-v-logo.png`): altura ≈ 1,6 × largura.
 - **Conteúdo:** 4 estágios + fila; execução em ordem; máximo 4 ≠ IPCs
   medidos ("quase quatro", "menos de um"); registradores só depois do tique
   de 57,9 s. Coberto por `tests/test_audio.py::test_content_rules`.
-- **Pronúncia:** léxico com "RAIN-V" → "Rêin vê" (⚠ pendente, G-8),
+- **Pronúncia:** léxico com "RAIN-V" → "Rêin vê" (recusada na revisão humana; substituída por "Rain Five" na §J),
   "lane" → "lêin" e "L0" → "Éle zero".
 - **Inteligibilidade:** a transcrição automática (Whisper small, uma vez)
   teve 4,9 % de erro médio de palavras, quase todo de algarismos. Nenhuma
@@ -279,3 +284,160 @@ de ganho da trilha. Há também `rainv_ep01_final_narration.png`, com um quadro
 
 Itens G-7 (escuta humana), G-8 (pronúncia) e G-9 (licença da trilha), na §G.
 O logotipo continua proposta (G-2). **Nada aqui aprova o G4.**
+
+## J. Revisão humana e correção da pronúncia (2026-12-04)
+
+### J.1 Resultado da revisão humana
+
+O responsável assistiu ao vídeo de §I (`71ba2b1d…`) e **aprovou o visual, o
+logotipo, a voz e a trilha**. Pediu uma correção: **RAIN-V se pronuncia
+"Rain Five"**, não "Rain vê" (o V é o 5 romano, como em RISC-V). A grafia na
+tela e o logotipo **não mudam**; só o texto enviado ao TTS.
+
+### J.2 Correção
+
+| | Antes (§I) | Depois |
+| --- | --- | --- |
+| Léxico | `[lexicon]` do EP01: `"RAIN-V" = "Rêin vê"` | **léxico da série** [`videos/audio/lexicon.toml`](../videos/audio/lexicon.toml), igual em todos os episódios: RAIN-V → pronúncia "Rain Five", TTS "Rêin Fáiv" (RISC-V tem entrada própria, "Rísc Fáiv") |
+| Fonemas (eSpeak pt-br) | `xˈeĩn vˈe` | `xˈeĩn fˈaiv` |
+| Transcrição 01a (pt / en) | "Reem ver quatro instruções…" / "Reinv, 4…" | "Rein5, quatro instruções por ciclo." / "Rain 5, 4 instructions per cycle." |
+| Transcrição 03a (pt / en) | "O reenver é super escalar…" / "The re-env is superscalar…" | "o HEN5 é super escalar, tem quatro lentes." / "The Reinfive is a superscalar, it has four lenses." |
+| Duração 01a (janela 1,05–3,90 s) | 2,55 s | 2,71 s (termina em 3,76 s) |
+| Duração 03a (janela 14,80–18,30 s) | 3,36 s | 3,21 s (termina em 18,01 s) |
+
+- **Como a grafia foi escolhida:** fonemas de várias grafias e o
+  procedimento `produce.py pronunciation` (amostras do termo isolado, numa
+  frase-veículo e nas falas 01a/03a, transcritas em pt e en sem prompt):
+  - "Rêin vê" (grafia recusada) falhou nas 4 amostras;
+  - "Rêin Fáiv", "Rêin Fáive", "Réin Fáiv" e "Rêinfáiv" passaram nas 4;
+  - "Rêin Fáiv" foi a escolhida porque não gera a vogal final epentética de
+    "Fáive" (`fˈaɪvɪ`, "fáivi").
+  - Detalhes em [01-overview-narration.md §2.2](videos/episodes/01-overview-narration.md#22-pronúncia-léxico).
+- **Limite:** o R inicial sai como o R forte do português [x]; a voz pt-BR
+  não tem o [ɹ] inglês.
+- **Só 01a e 03a foram regravadas.** São as únicas falas com "RAIN-V"; as
+  outras 20 têm a mesma impressão digital e os mesmos bytes. Tempos das 8
+  cenas, 90 s e 2700 quadros, trilha, visual e textos de tela **não mudaram**.
+  As novas falas couberam sem acelerar a voz e sem mexer nas pausas.
+- **Remixagem e MP4:** `produce.py audio 01` remixou e trocou a faixa de
+  áudio do render existente; o vídeo foi copiado sem recodificar.
+
+### J.3 Validação
+
+| Item | Valor |
+| --- | --- |
+| Vídeo | 1920×1080, H.264, 30/1 fps, 90,000 s, 2700 quadros; 8/8 cenas "ok" |
+| Áudio | AAC, 48 kHz, estéreo, 90,000 s |
+| Loudness / pico (MP4) | −16,4 LUFS integrado, LRA 5,0 LU, −1,7 dBTP |
+| Mixagem (WAV) | −16,3 LUFS, −2,0 dBTP; trilha sob a fala −37,1 LUFS (fala 18,2 dB acima); respiros −29,9 LUFS; limitador ≤ 1,75 dB |
+| Decodificação completa | sem erros |
+| MP4 final | 6,7 MB, SHA-256 `1cf12de0b9658e01d7f7ddb3dda1c0141170befe256206fd0430e68f0f1603ce` |
+| Mixagem | SHA-256 `13a08681cfd806e985348402773fcecd83804895cec930b82dfca1bc7f9f0e12` |
+| Falas novas (`takes.json`) | 01a `be4932cf…49c6a` (2,71 s) · 03a `a6b56e08…9bc274` (3,21 s) |
+| Testes | `tests/test_lexicon.py` (novo) e `tests/test_audio.py` passam; demais em §J.4 |
+
+A folha de sincronização [assets/audit/ep01-sincronizacao-audio.png](assets/audit/ep01-sincronizacao-audio.png)
+foi regenerada.
+
+### J.4 Para o responsável
+
+1. Ouça `videos/renders/pronuncia/ep01/demonstracao.wav` (amostras de
+   "RAIN-V", "lanes" e "L0", seguidas das falas preservadas 01a e 03a; a
+   ordem está em `demonstracao.txt`) ou o próprio MP4 nos trechos 1–4 s e
+   14,8–18,3 s.
+2. Se aceitar: mude `status = "candidata"` para `"aprovada"` no termo RAIN-V
+   de `videos/audio/lexicon.toml` e registre o aceite em G-8.
+3. Se recusar: teste outra grafia sem regravar nada com
+   `produce.py pronunciation 01 --termo RAIN-V --candidato "RAIN-V=<grafia>"`,
+   troque o `tts` no léxico da série e rode `narration 01` e `audio 01`.
+
+**O agente não ouve áudio. A transcrição automática indica que a nova
+pronúncia é entendida como "Rain/Reign Five", mas isso não substitui a
+escuta. G4 PENDENTE DE REVISÃO HUMANA.**
+
+## K. Troca da voz da narração — comparação (Fase 7, 2026-12-05)
+
+**Pedido do responsável:** visual, logotipo, conteúdo e trilha aprovados,
+mas a narração do Piper (`pt_BR-cadu-medium`) soa robótica. O pedido é
+trocá-la por uma voz masculina pt-BR mais natural.
+
+### K.1 O que foi feito
+
+1. **Motores de TTS com contrato comum**
+   (`videos/src/rainv/audio/providers/`):
+   - locais: Piper e Kokoro-82M;
+   - de nuvem: Google, OpenAI, ElevenLabs e Azure, pela biblioteca padrão
+     do Python, com credencial só no ambiente e chamada só com
+     `--permitir-pago`;
+   - cache por hash e registro da origem de cada arquivo;
+   - léxico por motor: RAIN-V continua "Rain Five" em todos;
+   - blocos narrativos cortados nas pausas.
+2. **Comparação** (`produce.py voice-samples 01`): o mesmo trecho do EP01
+   (falas 03a–04b e 07b) em:
+   - **R**, a narração atual;
+   - **A**, Kokoro `pm_alex`;
+   - **B**, Kokoro `pm_santa`;
+   - **C**, Google Chirp 3: HD Charon, **não gerada**: não há credencial
+     no ambiente nem autorização para serviço pago.
+
+   Relatório: [videos/narration-voice-comparison.md](videos/narration-voice-comparison.md).
+3. **Nenhuma alteração no episódio:** falas, `takes.json`, mixagem e MP4
+   são os da Fase 6, com o mesmo SHA-256 `1cf12de0…03ce`. A camada de
+   motores mantém as impressões digitais das falas do Piper (verificado
+   por teste).
+
+### K.2 Pendências
+
+| # | Pendência | Bloqueia |
+| --- | --- | --- |
+| G-11 | ~~O responsável escolhe a voz (A, B, C ou outra)~~: **feita em 2026-12-05, voz R** (Piper `pt_BR-cadu-medium`, a atual; §L) | — |
+| G-12 | ~~Regerar as 22 falas com a voz escolhida~~: **não se aplica**, a voz escolhida é a que já está no vídeo. Validação de integridade refeita em §L | — |
+| G-13 | ~~Nova escuta no motor escolhido~~: **substituída por G-8**, porque o motor continua o Piper | — |
+
+Até aqui nenhuma voz tinha sido escolhida nem aplicada. A decisão está em §L.
+
+## L. Voz R confirmada pelo responsável (2026-12-05)
+
+**Decisão:** o responsável escolheu a **voz R**, o Piper `pt_BR-cadu-medium`
+que já narra o episódio. As vozes A (Kokoro `pm_alex`) e B (Kokoro
+`pm_santa`) foram avaliadas e não selecionadas; a C (Google) não foi gerada.
+A camada de motores fica como infraestrutura experimental
+([narration-voice-comparison.md §6](videos/narration-voice-comparison.md#6-decisão-do-responsável-2026-12-05)).
+
+### L.1 Configuração efetiva
+
+| Item | Valor |
+| --- | --- |
+| `[voice]` (`videos/audio/ep01/audio.toml`) | `engine = "piper"` · `model = "pt_BR-cadu-medium"` · `length_scale` 1,08 · `noise_scale` 0,5 · `noise_w` 0,333 · `sentence_silence` 0,22. Só um comentário registrando a escolha foi acrescentado; nenhum valor mudou |
+| Motor | `piper-tts` 1.9.0; modelo SHA-256 `d5a662e3…99de` (`takes.json`) |
+| Falas | as 22 falas gravadas (`audio/ep01/voice/`): os 22 SHA-256 batem com `takes.json` e com a mixagem (`rainv_ep01_mix.json`). `produce.py narration 01` → "nada regerado" (impressões digitais intactas, cache não invalidado) |
+| Amostras experimentais | nenhuma no vídeo: `audio.toml` e `episodes.toml` não citam Kokoro nem `voice_comparison`, e `voice/` não tem WAV fora de `takes.json` |
+
+### L.2 Pronúncia (sem escuta: só fonemas e transcrição automática)
+
+| Verificação | Resultado |
+| --- | --- |
+| Ocorrências de RAIN-V | 01a e 03a. Texto ao TTS "Rêin Fáiv", fonemas `xˈeĩn fˈaiv` nas duas: nenhum "vê" |
+| Transcrição das 22 falas (faster-whisper `small`, `renders/pronuncia/falas_asr_voz_R.json`) | 15 falas idênticas (a menos de pontuação e caixa) e 3 que diferem só em algarismos ("3", "4", "1"): 05c, 07a, 07b. Resíduos: marca "Rein5" (01a) e "HEN5" (03a), com o *five* sempre reconhecido; "lanes" → "lentes" (03a, 08a), termo já `aprovada` na escuta humana; 05d "Terminare aposentar… vir estado" (o mesmo resíduo "viraestado" de §J.3) |
+| Termos técnicos | L0 → "L0", IPC → "IPC", CPU → "CPU", x5 → "X5", "busca"/"execução" corretos |
+| Palavras cortadas | nenhuma: a primeira e a última palavra de cada fala aparecem na transcrição, e os 20 ms das pontas de cada WAV ficam ≤ −57 dBFS RMS |
+| Problema comprovado | nenhum: os resíduos são os já registrados e dependem de escuta. **Nenhuma fala foi regerada** |
+
+### L.3 Áudio e vídeo
+
+| Item | Resultado |
+| --- | --- |
+| MP4 | SHA-256 **`1cf12de0b9658e01d7f7ddb3dda1c0141170befe256206fd0430e68f0f1603ce`** (inalterado, sem novo render) |
+| Vídeo | 1920×1080 · H.264 High, yuv420p · 30/1 fps · 2700 quadros · 90,000 s. `produce.py validate 01`: "OK — nenhuma divergência" |
+| Áudio | AAC LC · 48 kHz · estéreo · 90,000 s. Decodificação completa sem erro (`ffmpeg -v error`) |
+| Loudness e picos | −16,4 LUFS integrado no MP4 · LRA 5,0 LU · pico −1,7 dBFS / −1,7 dBTP (limite −1,5) · sem clipping |
+| Trilha × fala | trilha sob a fala −37,1 LUFS, nos respiros −29,9 LUFS · **fala 18,2 dB acima da trilha** · ducking com os mesmos parâmetros |
+| Sincronização | áudio do MP4 × mixagem: correlação 0,9995 com defasagem 0 ms. As 22 falas cabem nas janelas do roteiro (`narration 01`) |
+
+### L.4 Pendências
+
+A escolha da voz **não aprova o G4**. Continuam abertas: **G-8** (escuta da
+marca "Rain Five" e dos resíduos de L.2), G-3 (aceite dos desvios), G-4
+(proveniência), G-9 (licença da trilha).
+
+**O agente não ouve áudio. G4 PENDENTE DE REVISÃO HUMANA.**

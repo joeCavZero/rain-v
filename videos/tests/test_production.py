@@ -40,10 +40,10 @@ def test_manifest_has_seven_real_episodes(man):
         assert ep.g4 == "pendente"  # nenhum G4 aprovado automaticamente
 
 
-def test_only_ep01_renderable(man):
+def test_only_ep01_and_ep02_renderable(man):
     ok = {k: e.renderable()[0] for k, e in man.episodes.items()}
-    assert ok == {"01": True, **{f"{i:02d}": False for i in range(2, 8)}}
-    assert "não implementado" in man.get("02").renderable()[1]
+    assert ok == {"01": True, "02": True, **{f"{i:02d}": False for i in range(3, 8)}}
+    assert "não implementado" in man.get("03").renderable()[1]
 
 
 def test_manifest_validation_catches_errors():
@@ -80,7 +80,7 @@ def test_cli_list_from_any_directory(tmp_path):
 
 
 def test_cli_refuses_unimplemented_episode(tmp_path):
-    r = run_tool("produce.py", "preview", "02", cwd=tmp_path)
+    r = run_tool("produce.py", "preview", "03", cwd=tmp_path)
     assert r.returncode == 1 and "não implementado" in r.stderr and "nada foi renderizado" in r.stderr
 
 
@@ -230,7 +230,7 @@ def test_report_never_approves_g4(tmp_path, tiny_video, man):
 
 
 def test_production_report_tool_without_mp4_fails(tmp_path, monkeypatch):
-    r = run_tool("production_report.py", "02", cwd=tmp_path)
+    r = run_tool("production_report.py", "03", cwd=tmp_path)
     assert r.returncode == 1 and "MP4 não encontrado" in r.stderr
 
 

@@ -95,6 +95,26 @@ quando o episódio que os usa for implementado. Regras comuns:
 | `rainv.utils.traces.TracePlayer(trace)` | `.state(c)` (`fetch`, `queue`, `exec`, `memwb`, `window`, `uids()`), `.issued(c)`, `.first_blocked_lane(c)`, `.raw_producer(c, lane)`, `.register_writes(c)`, `.instr(uid\|pc)` | modelo conferido contra o traço a cada ciclo (`TraceModelError`) |
 | `rainv.utils.timing.Timeline(scene, ep, plan)` | `.at(t)`, `.play(*anims)`, `.wait(s)`, `.scene_block(n)`, `.save()` | quadros exatos; ver §6 |
 
+### 3.0.1 Implementado (EP02)
+
+| Componente | Interface real | Notas |
+| --- | --- | --- |
+| `fetch.PCRegister(value)` · `fetch.ROMView(rows)` · `fetch.FetchSlots()` | `PCRegister.set_value/set_border/flash`; `ROMView.window_rect(pc)`, `.move_window(win, pc)`, `.row_anchor(pc)`; `FetchSlots.token(lane, text, uid)`, `.appear(tokens)` | vista de busca (PC, ROM com janela de 4 linhas, 4 lanes) |
+| `queue.QueueBuffer(head, tail, occupancy)` · `QueueEntry` · `EntryData` | `.fill(entries)`, `.tick(pops, pushes, head, tail, occupancy)`, `.occupied_cells()`, `.window_outline(n)`, `.anatomy(cell, texts, x)` | fila **circular** de 8 células físicas, como no RTL; `tick` recusa push sem 4 vagas, > 4 por ciclo e estado incoerente com o traço. É a forma "linha com ponteiros" de `InstructionQueue` (§3.2) |
+| `predictor.CounterFSM(state)` | `.predict()` (só lê o bit 1), `.train(taken)` (arco de `saturate`), `.highlight_arcs(taken)` | 4 estados `00`–`11`; previsão ≠ atualização |
+| `predictor.BTBTable(rows, lookup_pcs)` | `.lookup(pc, row)` → (acerto, ícone), `.select(i)`, `.pulse_fields(i)`, `.write_entry(row)` | índice `PC[5:2]`, tag `PC[31:6]`; entrada nunca escrita = "—" |
+| `anim.Dim(mob, factor)` · `anim.later(t, anim)` | esmaecer pelas opacidades originais (não preenche retângulos vazados); atraso dentro de um `play` | use `Dim` em vez de `set_opacity` em tabelas e caixas vazadas |
+| `rainv.utils.frontend.FrontEndTrace()` | `.slots(c)`, `.entries(c)`, `.pointers(c)`, `.push_pop(c)`, `.counter(c, pc)`, `.btb_row(c, i)`, `.train_events(pc)` | lê `data/t1_frontend.json` (grupos `x_*`); `PROVENANCE` marca observado × derivado |
+
+Armadilhas encontradas no EP02 (valem para todos os episódios):
+
+- **Nunca nomeie atributos ou métodos de um `VGroup` com nomes do `Mobject`.**
+  Exemplos: `depth`, `width`, `height` e `update`. Um `update()` próprio é
+  chamado pelo Manim a cada quadro.
+- **Fade de troca de cena: um `FadeOut` por objeto.** Em um mesmo `play`,
+  um `FadeOut` em grupo e um `FadeOut` de legenda que tenham um membro em
+  comum fazem o Manim desmembrar o grupo, e tudo volta à cena.
+
 ### 3.1 Componentes centrais (nomes pedidos no G3 → nome adotado)
 
 Os roteiros já usam os nomes da coluna "Adotado"; o G3 os manteve para não
@@ -197,6 +217,45 @@ depois mixam (EBU R128, ducking, limitador) e juntam o áudio ao vídeo (AAC
 cenas, eventos, falas e ganho da trilha) e `_narration.png` (um quadro por
 fala). Detalhes e parâmetros: [`videos/audio/README.md`](../../videos/audio/README.md).
 
+**Motores de TTS (Fase 7).** A voz é escolhida em `[voice]` (`engine`). A
+voz da série, escolhida pelo responsável em 2026-12-05, é o **Piper
+`pt_BR-cadu-medium`** (voz "R" da
+[comparação](narration-voice-comparison.md)); os demais motores são
+experimentais:
+
+- `piper`, a voz da série;
+- `kokoro`, local;
+- `google`, `openai`, `elevenlabs`, `azure`, na nuvem.
+
+Todos passam pelo mesmo léxico (texto por motor), cache por hash, encaixe,
+mixagem e validação.
+
+Regras para os motores de nuvem:
+
+- a credencial vem só de variável de ambiente;
+- a chamada só acontece com `--permitir-pago`;
+- uma credencial ausente gera erro claro, sem nenhuma voz simulada.
+
+Para reduzir a entonação "frase a frase", as falas de uma cena podem formar
+um bloco (`block = "B1"`). O bloco é sintetizado de uma vez e cortado nas
+pausas, e cada pedaço mantém o `start` e o `end_by` da sua fala.
+
+Antes de trocar de voz:
+
+1. `produce.py voice-samples 01` gera o mesmo trecho em cada candidata;
+2. a escolha é humana
+   ([comparação](narration-voice-comparison.md));
+3. a pronúncia aprovada num motor precisa de nova escuta em outro.
+
+**Pronúncia (convenção permanente):** a marca RAIN-V se pronuncia
+**"Rain Five"** em todos os episódios. O léxico da série
+(`videos/audio/lexicon.toml`) vale para todo `audio.toml`. Antes de gerar o
+render para o G4, rode `produce.py pronunciation NN --asr-python …`: ele gera
+amostras, fonemas, transcrição e suspeitas. A tela mostra os nomes dos
+estágios; a fala prefere as traduções do léxico ("a busca", "a execução") e
+não lê endereços em hexadecimal. O relatório não aprova nada: só a escuta
+humana muda um termo para `aprovada`.
+
 ## 6. Verificação de duração e legibilidade
 
 - **Tempos exatos**: `rainv.utils.timing.Timeline` posiciona cada evento
@@ -288,7 +347,10 @@ __pycache__/
    `InstrToken`, `ValueTag`, `BitMask`, `ClockIndicator`, `CycleCounter`,
    `IllustrativeSeal`, `RegisterFile`, `VerilogPanel`, `TracePlayer`.
 3. ✅ EP01 implementado e renderizado; **G4 pendente de revisão humana**.
-4. `InstructionQueue` (linha + ponteiros), `CounterFSM`, `BTBTable` → EP02.
+4. ✅ EP02: `QueueBuffer` (fila circular de 8 com `head`/`tail`, em
+   `components/queue.py`), `CounterFSM` e `BTBTable` (`components/predictor.py`),
+   `PCRegister`/`ROMView`/`FetchSlots` (`components/fetch.py`), `Dim`;
+   traço do front-end `data/t1_frontend.json`; **G4 pendente de revisão humana**.
 5. `DataFlowArrow`/`Bus` → EP03; `ALUShape` → EP04.
 6. `ForwardArrow`, `PipelineDiagram` → EP05; `DataMemory` → EP06.
 7. EP07 (reutiliza tudo; quase nenhum componente novo).

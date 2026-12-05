@@ -10,6 +10,11 @@ Exemplos (de qualquer pasta):
   python videos/tools/extract_trace.py --program t2_hazards \
       --hex inputs/cpu/hazards.hex --cycles 40 --out videos/data/t2_hazards.json
 
+``--frontend``: acrescenta a cada ciclo os grupos de extensão do front-end
+(``x_fetch``, ``x_queue``, ``x_train``, ``x_predictor``, ``x_btb``; ver
+``videos/data/README.md``), lidos da linha "X" do tracer (``+frontend``).
+Os grupos padrão saem idênticos aos do traço sem a opção.
+
 ``--check-tb`` (só T1): compara ``retire.valid``/``retire.pc`` de cada ciclo
 com o cronograma de ``tests/central_processing_unit_tb.v`` — conferência
 obrigatória do tracer (technical-validation.md §3). Falha = tracer errado.
@@ -85,6 +90,59 @@ def parse_line(line: str) -> dict:
     }
 
 
+def bin_bits(s: str, width: int) -> str:
+    """%b do $display → string de bits MSB primeiro, X/Z como 'x' (bit a bit, sem perda)."""
+    bits = "".join("x" if ch in "xXzZ" else ch for ch in s)
+    assert len(bits) == width, (len(bits), width)
+    return bits
+
+
+def bits_field(bits: str, lo: int, width: int):
+    """Campo [lo +: width] de uma string de bits MSB primeiro; None se tiver X/Z."""
+    n = len(bits)
+    chunk = bits[n - lo - width: n - lo]
+    return None if _unknown(chunk) else int(chunk, 2)
+
+
+QUEUE_DEPTH, ENTRY_WIDTH, BP_ENTRIES, BTB_ENTRIES, TAG_BITS = 8, 97, 64, 16, 26
+
+
+def parse_frontend(line: str) -> tuple[int, dict]:
+    """Linha "X" do tracer → grupos x_* (layouts de front_end.v, branch_predictor.v e branch_target_buffer.v)."""
+    kv = dict(item.split("=", 1) for item in line.split()[1:])
+    q = bin_bits(kv["qst"], QUEUE_DEPTH * ENTRY_WIDTH)
+    entries = []
+    for e in range(QUEUE_DEPTH):  # {predicted_target[32], predicted_taken, pc[32], instr[32]}
+        base = e * ENTRY_WIDTH
+        entries.append({"word": bits_field(q, base, 32), "pc": bits_field(q, base + 32, 32),
+                        "predicted_taken": None if bits_field(q, base + 64, 1) is None else bool(bits_field(q, base + 64, 1)),
+                        "predicted_target": bits_field(q, base + 65, 32)})
+    kinds = lambda s: [bits_field(s, 2 * g, 2) for g in range(LANES)]  # noqa: E731
+    ctr = bin_bits(kv["ctr"], 2 * BP_ENTRIES)
+    tags = bin_bits(kv["btag"], BTB_ENTRIES * TAG_BITS)
+    tgts = bin_bits(kv["btg"], BTB_ENTRIES * 32)
+    return int(kv["c"]), {
+        "x_fetch": {"slot_valid": lanes_bits(kv["fv"]), "btb_hit": lanes_bits(kv["bhit"]),
+                    "btb_kind": kinds(kv["bkind"]), "btb_target": lanes_words(kv["btgt"], 8, 16),
+                    "counter_taken": lanes_bits(kv["bpt"]), "slot_taken": lanes_bits(kv["st"]),
+                    "first_taken": lanes_bits(kv["ft"]), "keep": lanes_bits(kv["keep"]),
+                    "push": lanes_bits(kv["push"]), "pc_load": _bool(kv["pcl"]),
+                    "pc_load_value": scalar_hex(kv["pclv"]), "predicted_target": scalar_hex(kv["pft"])},
+        "x_queue": {"head": int(kv["qh"]), "tail": int(kv["qt"]), "can_push": _bool(kv["qcan"]),
+                    "push_amount": int(kv["qpush"]), "pop_amount": int(kv["qpop"]), "flush": _bool(kv["qflush"]),
+                    "entries": entries},
+        "x_train": {"predictor_update": lanes_bits(kv["bpu"]), "btb_update": lanes_bits(kv["btbu"]),
+                    "pc": lanes_words(kv["upc"], 8, 16), "taken": lanes_bits(kv["utk"]),
+                    "target": lanes_words(kv["utgt"], 8, 16), "kind": kinds(kv["ukind"])},
+        "x_predictor": {"counters": [bits_field(ctr, 2 * e, 2) for e in range(BP_ENTRIES)]},
+        "x_btb": {"valid": [kv["bv"][BTB_ENTRIES - 1 - e] == "1" if not _unknown(kv["bv"][BTB_ENTRIES - 1 - e]) else None
+                            for e in range(BTB_ENTRIES)],
+                  "tag": [bits_field(tags, e * TAG_BITS, TAG_BITS) for e in range(BTB_ENTRIES)],
+                  "target": [bits_field(tgts, e * 32, 32) for e in range(BTB_ENTRIES)],
+                  "kind": [bits_field(kv["bk"], 2 * e, 2) for e in range(BTB_ENTRIES)]},
+    }
+
+
 def _bool(s: str):
     return None if _unknown(s) else s == "1"
 
@@ -94,7 +152,7 @@ def _git(*args: str) -> str:
                           capture_output=True, text=True).stdout.strip()
 
 
-def simulate(hex_path: str | None, cycles: int) -> tuple[list[str], str]:
+def simulate(hex_path: str | None, cycles: int, frontend: bool = False) -> tuple[list[str], str]:
     sources = sorted(str(p) for p in (ROOT / "src").glob("*.v"))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "trace.out"
@@ -103,6 +161,8 @@ def simulate(hex_path: str | None, cycles: int) -> tuple[list[str], str]:
         cmd = ["vvp", "-n", str(out), f"+cycles={cycles}"]
         if hex_path:
             cmd.append(f"+hex={hex_path}")
+        if frontend:
+            cmd.append("+frontend")
         res = subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True, text=True)
     version = subprocess.run(["iverilog", "-V"], capture_output=True, text=True).stdout.splitlines()[0]
     return res.stdout.splitlines(), version
@@ -168,10 +228,15 @@ def main() -> int:
     ap.add_argument("--cycles", type=int, required=True)
     ap.add_argument("--out", help="arquivo JSON de saída (sem: imprime)")
     ap.add_argument("--check-tb", action="store_true", help="conferir T1 contra o testbench da CPU")
+    ap.add_argument("--frontend", action="store_true", help="acrescentar os grupos x_* do front-end (EP02)")
     args = ap.parse_args()
 
-    lines, sim_version = simulate(args.hex, args.cycles)
+    lines, sim_version = simulate(args.hex, args.cycles, args.frontend)
     cycles = [parse_line(l) for l in lines if l.startswith("T ")]
+    if args.frontend:
+        extra = dict(parse_frontend(l) for l in lines if l.startswith("X "))
+        for rec in cycles:
+            rec.update(extra[rec["cycle"]])
     program = []
     for l in lines:
         if l.startswith("R "):
@@ -189,6 +254,8 @@ def main() -> int:
             "generator": "videos/tools/extract_trace.py + videos/tools/trace_tb.v",
             "sampling": "borda de descida; ciclo 0 = primeiro ciclo após o reset",
             "parameters": "padrão do RTL (central_processing_unit #(.IMEM_WORDS(256)))",
+            **({"extensions": "x_fetch, x_queue, x_train, x_predictor, x_btb (tracer +frontend; leitura "
+                              "hierárquica, sem forçar sinais)"} if args.frontend else {}),
         },
         "program": program,
         "cycles": cycles,

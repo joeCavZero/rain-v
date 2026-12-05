@@ -23,6 +23,9 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from rainv.audio import blocks
+from rainv.audio.lexicon import Lexicon, LexiconError, build as build_lexicon
+from rainv.audio.providers import REGISTRY as ENGINES, VoiceSpec
 from rainv.production.manifest import REPO, VIDEOS
 from rainv.utils.storyboard import ScenePlan
 
@@ -36,12 +39,26 @@ class NarrationError(RuntimeError):
 
 @dataclass
 class Voice:
+    """``[voice]`` do audio.toml.
+
+    Piper (padrão histórico): ``model`` é a voz; ``length_scale``,
+    ``noise_scale``, ``noise_w`` e ``sentence_silence`` são os ajustes.
+    Outros motores (``rainv.audio.providers``): ``voice`` é a voz, ``model`` o
+    modelo do motor (opcional), ``speed`` a velocidade (1,0 = natural),
+    ``style`` a direção de voz (só motores com suporte) e ``options`` os
+    ajustes específicos.
+    """
+
     engine: str
-    model: str
+    model: str = ""
     length_scale: float = 1.0
     noise_scale: float = 0.5
     noise_w: float = 0.333
     sentence_silence: float = 0.2
+    voice: str = ""
+    speed: float = 1.0
+    style: str = ""
+    options: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -54,6 +71,7 @@ class Line:
     anchor: str = ""
     visible: str = ""
     pace: float | None = None
+    block: str | None = None  # falas com o mesmo bloco são sintetizadas juntas (ver rainv.audio.blocks)
 
 
 @dataclass
@@ -92,7 +110,7 @@ class Script:
     doc: str
     min_gap: float
     voice: Voice
-    lexicon: dict[str, str]
+    lexicon: Lexicon
     lines: list[Line]
     music: Music = field(default_factory=Music)
     mix: Mix = field(default_factory=Mix)
@@ -119,17 +137,38 @@ class Script:
         raise NarrationError(f"fala '{line_id}' não existe ({', '.join(x.id for x in self.lines)})")
 
     def spoken(self, line: Line) -> str:
-        """Texto enviado ao TTS: léxico aplicado (palavra inteira, chaves mais longas antes)."""
-        out = line.text
-        for key in sorted(self.lexicon, key=len, reverse=True):
-            out = re.sub(rf"(?<![\w-]){re.escape(key)}(?![\w-])", self.lexicon[key], out)
-        return out
+        """Texto enviado ao TTS: léxico da série + do episódio (termo inteiro, mais longos antes)."""
+        return self.lexicon.apply(line.text, self.voice.engine)
+
+    def block_lines(self, line: Line) -> list[Line]:
+        """As falas sintetizadas junto com ``line`` (ela mesma, se não tiver bloco)."""
+        if not line.block:
+            return [line]
+        return [ln for ln in self.lines if ln.block == line.block]
 
     def settings(self, line: Line) -> dict:
         v = self.voice
-        return {"engine": v.engine, "model": v.model, "length_scale": line.pace or v.length_scale,
-                "noise_scale": v.noise_scale, "noise_w": v.noise_w, "sentence_silence": v.sentence_silence,
-                "spoken": self.spoken(line)}
+        if v.engine == "piper":  # formato histórico: mantém as impressões digitais das falas já aprovadas
+            st = {"engine": v.engine, "model": v.model, "length_scale": line.pace or v.length_scale,
+                  "noise_scale": v.noise_scale, "noise_w": v.noise_w, "sentence_silence": v.sentence_silence,
+                  "spoken": self.spoken(line)}
+        else:
+            st = {"engine": v.engine, "model": v.model, "voice": v.voice, "speed": line.pace or v.speed,
+                  "style": v.style, "options": dict(sorted(v.options.items())), "spoken": self.spoken(line)}
+        if line.block:
+            st["block"] = line.block
+            st["block_spoken"] = blocks.join([self.spoken(ln) for ln in self.block_lines(line)])
+        return st
+
+    def spec(self, line: Line) -> VoiceSpec:
+        """Pedido ao motor para esta fala (ou para o bloco dela)."""
+        v = self.voice
+        if v.engine == "piper":
+            return VoiceSpec("piper", v.model, options={"length_scale": line.pace or v.length_scale,
+                                                        "noise_scale": v.noise_scale, "noise_w": v.noise_w,
+                                                        "sentence_silence": v.sentence_silence})
+        return VoiceSpec(v.engine, v.voice, model=v.model, language=self.language, speed=line.pace or v.speed,
+                         style=v.style, options=dict(v.options))
 
     def fingerprint(self, line: Line) -> str:
         return hashlib.sha256(json.dumps(self.settings(line), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -150,9 +189,13 @@ def load(path: Path) -> Script:
         raise NarrationError(f"{path.relative_to(VIDEOS) if path.is_relative_to(VIDEOS) else path}:\n  - "
                              + "\n  - ".join(errs))
     n = doc["narration"]
+    try:
+        lex = build_lexicon(doc.get("lexicon", {}), doc["voice"]["engine"])
+    except LexiconError as err:
+        raise NarrationError(str(err)) from err
     return Script(path=path, episode=n["episode"], language=n.get("language", "pt-BR"), doc=n["doc"],
                   min_gap=float(n.get("min_gap", 0.3)), voice=Voice(**doc["voice"]),
-                  lexicon=dict(doc.get("lexicon", {})), lines=[Line(**ln) for ln in doc["lines"]],
+                  lexicon=lex, lines=[Line(**ln) for ln in doc["lines"]],
                   music=Music(**doc.get("music", {})), mix=Mix(**doc.get("mix", {})))
 
 
@@ -163,12 +206,17 @@ def validate(doc: dict) -> list[str]:
             errs.append(f"seção [{sec}] ausente")
     if errs:
         return errs
-    if doc["voice"].get("engine") != "piper":
-        errs.append(f"motor de voz '{doc['voice'].get('engine')}' não suportado (use 'piper')")
+    engine = doc["voice"].get("engine")
+    if engine not in ENGINES:
+        errs.append(f"motor de voz '{engine}' não suportado (use {', '.join(ENGINES)})")
+    elif engine == "piper" and not doc["voice"].get("model"):
+        errs.append("[voice]: Piper exige 'model' (a voz, ex.: pt_BR-cadu-medium)")
+    elif engine != "piper" and not doc["voice"].get("voice"):
+        errs.append(f"[voice]: {engine} exige 'voice'")
     known_voice = set(Voice.__dataclass_fields__)
     errs += [f"[voice]: campo desconhecido '{k}'" for k in doc["voice"] if k not in known_voice]
     known_line = set(Line.__dataclass_fields__)
-    ids, prev = set(), -1.0
+    ids, prev, blocks_seen = set(), -1.0, {}
     for i, ln in enumerate(doc["lines"]):
         tag = ln.get("id", f"#{i + 1}")
         for req in ("id", "scene", "start", "end_by", "text"):
@@ -178,6 +226,13 @@ def validate(doc: dict) -> list[str]:
         if tag in ids:
             errs.append(f"fala {tag}: id repetido")
         ids.add(tag)
+        if ln.get("block") and blocks_seen.get(ln["block"], i - 1) != i - 1:
+            errs.append(f"fala {tag}: bloco '{ln['block']}' não é contínuo (falas de um bloco ficam em sequência)")
+        if ln.get("block"):
+            first = next(x for x in doc["lines"] if x.get("block") == ln["block"])
+            if ln.get("pace") != first.get("pace"):
+                errs.append(f"fala {tag}: 'pace' diferente das outras falas do bloco '{ln['block']}'")
+            blocks_seen[ln["block"]] = i
         if "start" in ln and "end_by" in ln:
             if ln["start"] >= ln["end_by"]:
                 errs.append(f"fala {tag}: start {ln['start']} ≥ end_by {ln['end_by']}")
@@ -222,9 +277,17 @@ def stale(script: Script, takes: dict) -> list[Line]:
     return out
 
 
-def generate(script: Script, only: list[str] | None = None, force: bool = False, log=print) -> dict:
-    """Gera as falas necessárias e atualiza ``takes.json``. Devolve o registro."""
-    from rainv.audio import tts
+def generate(script: Script, only: list[str] | None = None, force: bool = False, log=print,
+             provider=None, refresh: bool | None = None) -> dict:
+    """Gera as falas necessárias e atualiza ``takes.json``. Devolve o registro.
+
+    Toda síntese passa por :func:`rainv.audio.cache.render`: um pedido igual a
+    um já feito (texto, voz, motor, ajustes) reaproveita o áudio sem nova
+    chamada. ``refresh`` (padrão: verdadeiro quando há ``only``/``force``)
+    ignora o cache e grava uma nova tomada. Uma fala com ``block`` regera o
+    bloco inteiro e corta cada fala nas pausas (:mod:`rainv.audio.blocks`).
+    """
+    from rainv.audio import cache, providers, tts
 
     takes = load_takes(script)
     if only:
@@ -233,25 +296,63 @@ def generate(script: Script, only: list[str] | None = None, force: bool = False,
         todo = list(script.lines)
     else:
         todo = stale(script, takes)
-    onnx, cfg = tts.model_files(script.voice.model)
-    model_sha = tts.file_sha256(onnx) if onnx.is_file() else None
+    refresh = bool(only or force) if refresh is None else refresh
+    provider = provider or providers.get(script.voice.engine)
+    units: list[list[Line]] = []
     for ln in todo:
-        st = script.settings(ln)
-        dur, sr = tts.synthesize(script.voice.model, st["spoken"], script.wav(ln), length_scale=st["length_scale"],
-                                 noise_scale=st["noise_scale"], noise_w=st["noise_w"],
-                                 sentence_silence=st["sentence_silence"])
-        takes["lines"][ln.id] = {"fingerprint": script.fingerprint(ln), "text": ln.text, **st,
-                                 "file": script.wav(ln).name, "sha256": tts.file_sha256(script.wav(ln)),
-                                 "duration": round(dur, 4), "sample_rate": sr,
-                                 "generated": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-        log(f"  {ln.id}: {dur:5.2f} s  «{ln.text}»")
-    takes.update({"episode": script.episode, "engine": "piper", "piper_tts": tts.piper_version(),
-                  "model": script.voice.model, "model_sha256": model_sha,
-                  "note": "Piper não é determinístico: estes WAVs são as falas preservadas; regerar muda os bytes."})
+        unit = script.block_lines(ln)
+        if unit not in units:
+            units.append(unit)
+    for unit in units:
+        spec = script.spec(unit[0])
+        if len(unit) == 1 and not unit[0].block:
+            ln = unit[0]
+            text = script.spoken(ln)
+            r = cache.render(provider, spec, text, out=script.wav(ln), refresh=refresh)
+            pieces = [(ln, r.duration)]
+        else:
+            text = blocks.join([script.spoken(x) for x in unit])
+            r = cache.render(provider, spec, text, refresh=refresh)
+            x, sr = tts.read_wav(r.path)
+            texts = [script.spoken(x_) for x_ in unit]
+            # duração de cada fala sozinha (cacheada): estimativa das fronteiras do corte
+            expected = [cache.render(provider, script.spec(x_), t).duration for x_, t in zip(unit, texts)]
+            pieces = []
+            try:
+                segs = blocks.split(x, sr, texts, expected)
+            except blocks.BlockError as err:
+                raise NarrationError(f"bloco '{unit[0].block}': {err}") from err
+            for ln, seg in zip(unit, segs):
+                pcm = tts.trim(cache.to_int16(seg), sr)
+                cache.write_wav(script.wav(ln), pcm.astype(float) / 32768, sr)
+                pieces.append((ln, len(pcm) / sr))
+        for ln, dur in pieces:
+            takes["lines"][ln.id] = {"fingerprint": script.fingerprint(ln), "text": ln.text, **script.settings(ln),
+                                     "file": script.wav(ln).name, "sha256": tts.file_sha256(script.wav(ln)),
+                                     "duration": round(dur, 4), "sample_rate": r.sample_rate,
+                                     "origin": r.origin, "cache_key": cache.cache_key(provider, spec, text),
+                                     "cache_hit": r.cache_hit,
+                                     "generated": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            log(f"  {ln.id}: {dur:5.2f} s  «{ln.text}»{' (cache)' if r.cache_hit else ''}")
+    takes.update(_takes_header(script, provider))
     for gone in set(takes["lines"]) - {ln.id for ln in script.lines}:
         del takes["lines"][gone]
     save_takes(script, takes)
     return takes
+
+
+def _takes_header(script: Script, provider) -> dict:
+    from rainv.audio import tts
+
+    v = script.voice
+    if v.engine == "piper":
+        onnx, _ = tts.model_files(v.model)
+        return {"episode": script.episode, "engine": "piper", "piper_tts": tts.piper_version(), "model": v.model,
+                "model_sha256": tts.file_sha256(onnx) if onnx.is_file() else None,
+                "note": "Piper não é determinístico: estes WAVs são as falas preservadas; regerar muda os bytes."}
+    return {"episode": script.episode, "engine": v.engine, "engine_version": provider.version(), "model": v.model,
+            "voice": v.voice, "kind": provider.kind, "license_note": provider.license_note,
+            "note": "Falas preservadas: regerar (outra tomada) muda os bytes; o cache evita chamadas repetidas."}
 
 
 def durations(script: Script, takes: dict) -> dict[str, float]:
@@ -340,4 +441,4 @@ def update_doc(script: Script, durs: dict[str, float]) -> bool:
 def summary(script: Script, takes: dict) -> dict:
     durs = durations(script, takes)
     return {"lines": len(script.lines), "speech_seconds": round(sum(durs.values()), 3),
-            "voice": asdict(script.voice), "lexicon": script.lexicon}
+            "voice": asdict(script.voice), "lexicon": script.lexicon.as_dict(script.voice.engine)}

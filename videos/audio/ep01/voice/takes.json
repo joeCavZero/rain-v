@@ -1,7 +1,7 @@
 {
   "lines": {
     "01a": {
-      "fingerprint": "8fb5371c92ea000fbf0e5056b9da627e509f174b468747c94bcf1029b3caf46a",
+      "fingerprint": "304158f8ee47a73ebb32a3a9bb6f111e7cb75f13c0d9156b74bd118a658b74fe",
       "text": "RAIN-V, quatro instruções por ciclo.",
       "engine": "piper",
       "model": "pt_BR-cadu-medium",
@@ -9,12 +9,12 @@
       "noise_scale": 0.5,
       "noise_w": 0.333,
       "sentence_silence": 0.22,
-      "spoken": "Rêin vê, quatro instruções por ciclo.",
+      "spoken": "Rêin Fáiv, quatro instruções por ciclo.",
       "file": "01a.wav",
-      "sha256": "6eb0e56473978007cc16acaa32613a7ba93a9e1fe2595953477eb53f8017306f",
-      "duration": 2.5544,
+      "sha256": "be4932cfd1e22e2d1ec715cab598a690619c71267855ad5061e0d3c20b549c6a",
+      "duration": 2.714,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:42:17+00:00"
+      "generated": "2026-12-05T00:35:34+00:00"
     },
     "02a": {
       "fingerprint": "338a6cb1724a170b3ecde4c5822592ab68417c1d690cd1b1d1b2a6b9696abb26",
@@ -49,7 +49,7 @@
       "generated": "2026-12-04T23:37:00+00:00"
     },
     "03a": {
-      "fingerprint": "4a21dc55b963b2d9cd24dafed8b7373c35bc4fb0017c9f427bb3de3f40d80add",
+      "fingerprint": "418606f0c7562e73e83e9087066cbfec66b0a04473bc5659b35396381dd99bb4",
       "text": "O RAIN-V é superescalar: tem quatro lanes.",
       "engine": "piper",
       "model": "pt_BR-cadu-medium",
@@ -57,12 +57,12 @@
       "noise_scale": 0.5,
       "noise_w": 0.333,
       "sentence_silence": 0.22,
-      "spoken": "O Rêin vê é superescalar: tem quatro lêins.",
+      "spoken": "O Rêin Fáiv é superescalar: tem quatro lêins.",
       "file": "03a.wav",
-      "sha256": "7056e199f687d46b6e13ecc4b54bab30d30990028182c50bd1f0b2e60ec20103",
-      "duration": 3.3625,
+      "sha256": "a6b56e084b1cf39c9b13bbee832f104f547991df59381ae686473122e49bc274",
+      "duration": 3.2129,
       "sample_rate": 22050,
-      "generated": "2026-12-04T23:37:01+00:00"
+      "generated": "2026-12-05T00:35:34+00:00"
     },
     "03b": {
       "fingerprint": "c8a9f581c2faed14fd60dc251c7f546ef7e9a5514ac967f9a38ad2b7e8299f67",

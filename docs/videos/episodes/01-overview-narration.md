@@ -27,7 +27,7 @@
 | Item | Valor |
 | --- | --- |
 | Motor | Piper TTS (`piper-tts` 1.9.0, GPL-3.0-or-later), local, offline após o download do modelo |
-| Voz | `pt_BR-cadu-medium` (português do Brasil, 1 locutor, 22 050 Hz) |
+| Voz | `pt_BR-cadu-medium` (português do Brasil, 1 locutor, 22 050 Hz). **Confirmada pelo responsável em 2026-12-05** como a voz da série, depois da comparação com Kokoro ([narration-voice-comparison.md](../narration-voice-comparison.md)) |
 | Licença do modelo | conjunto de dados "cadu", CC0 (OHF-Voice/voice-datasets); ajuste fino a partir do modelo base "rdh" (CC0) — ficha do modelo em `rhasspy/piper-voices` |
 | Parâmetros | `length_scale` 1,08 (8 % mais lento que o padrão, ritmo calmo) · `noise_scale` 0,5 · `noise_w` 0,333 (padrões do modelo) |
 | Voz masculina | tom fundamental medido nas 22 falas: mediana **138 Hz** (p10 108 Hz, p90 170 Hz), faixa típica de voz masculina adulta |
@@ -54,14 +54,38 @@ uso do serviço, não por qualidade; o texto narrado também não sai da máquin
 
 ### 2.2 Pronúncia (léxico)
 
-| Grafia no texto | Enviada ao TTS | Motivo |
-| --- | --- | --- |
-| RAIN-V | Rêin vê | o eSpeak lia "ra-ín-vê"; **⚠ pendente** — confirmar a pronúncia desejada da marca |
-| lane / lanes | lêin / lêins | pronúncia inglesa, como se fala em sala de aula |
-| L0 | Éle zero | "a lane zero" era ouvido como "além zero" |
+A pronúncia vem do **léxico da série**, [`videos/audio/lexicon.toml`](../../../videos/audio/lexicon.toml),
+igual em todos os episódios; o `[lexicon]` do `audio.toml` do EP01 está vazio.
+Só muda o texto enviado ao TTS: a grafia na tela continua **RAIN-V**.
 
-"CPU", "IPC", "x5" e "pipeline" já saem corretos sem ajuste ("cê pê u",
+| Grafia no texto | Pronúncia desejada | Enviada ao TTS | Status | Motivo |
+| --- | --- | --- | --- | --- |
+| RAIN-V | **Rain Five** | Rêin Fáiv | candidata — **⚠ falta escuta humana** | marca oficial (ver abaixo) |
+| lane / lanes | lêin / lêins | lêin / lêins | aprovada | pronúncia inglesa, como se fala em sala de aula |
+| L0 | Éle zero | Éle zero | aprovada | "a lane zero" era ouvido como "além zero" |
+
+"CPU", "IPC", "x5" e "pipeline" saem corretos sem ajuste ("cê pê u",
 "i pê cê", "xis cinco", "páiplaine").
+
+**Correção da marca (Fase 6).** Na revisão humana do G4, o responsável aprovou
+o vídeo, a voz e a trilha e pediu uma única mudança: RAIN-V se diz
+**"Rain Five"** (o V é o 5 romano, como em RISC-V), não "Rain vê".
+
+| | Texto ao TTS | Fonemas (eSpeak pt-br) | Transcrição automática (pt / en) |
+| --- | --- | --- | --- |
+| sem léxico | RAIN-V | `xaˈĩnvˈe` | — |
+| Fase 5 (recusada) | Rêin vê | `xˈeĩn vˈe` | "Reem ver…", "Reenvê" / "Reinv…", "Re-inv" |
+| **Fase 6** | **Rêin Fáiv** | `xˈeĩn fˈaiv` | 01a: "Rein5, quatro instruções…" / "Rain 5, 4 instructions…"; 03a: "o HEN5 é super escalar…" / "The Reinfive is a superscalar…" |
+
+Variantes comparadas pelo procedimento de pronúncia (4 amostras cada: termo
+isolado, frase-veículo, 01a e 03a): "Rêin Fáive" e "Réin Fáiv" (mesma
+transcrição, mas "Fáive" gera vogal final epentética, `fˈaɪvɪ` ≈ "fáivi"),
+"Rêin, Fáiv" (pausa artificial) e "Rêinfáiv" (equivalente). A grafia antiga
+"Rêin vê" falhou nas 4 amostras; "Rêin Fáiv" passou nas 4.
+**Limite da voz:** o R inicial sai como o R forte do português [x], não como o
+[ɹ] inglês, porque a voz pt-BR não tem esse fonema. Transcrição não é escuta:
+**a pronúncia só está aprovada quando o responsável ouvir e aceitar**
+(demonstração: `produce.py pronunciation 01`, seção 4).
 
 ## 3. Falas
 
@@ -73,10 +97,10 @@ duração do WAV gerado. Tempos em segundos do vídeo.
 <!-- narration-table:start -->
 | Fala | Cena | Início (s) | Fim (s) | Texto visível | Texto narrado | Estimada (s) | Real (s) | Pausa depois (s) | Sincronização |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01a | 1 | 1,05 | 3,60 | RAIN-V · EP 01 · Quatro instruções por ciclo | RAIN-V, quatro instruções por ciclo. | 2,8 | 2,55 | 1,00 | ancorada em 1,00 — título e subtítulo entram; termina até 3,90 s (folga 0,30 s) |
+| 01a | 1 | 1,05 | 3,76 | RAIN-V · EP 01 · Quatro instruções por ciclo | RAIN-V, quatro instruções por ciclo. | 2,8 | 2,71 | 0,84 | ancorada em 1,00 — título e subtítulo entram; termina até 3,90 s (folga 0,14 s) |
 | 02a | 2 | 4,60 | 8,12 | CPU · ciclos: 0 → 2 | Numa CPU escalar, as instruções passam uma de cada vez. | 4,2 | 3,52 | 2,48 | ancorada em 4,50 — o primeiro token entra na CPU; termina até 9,00 s (folga 0,88 s) |
 | 02b | 2 | 10,60 | 12,97 | Uma CPU escalar conclui no máximo 1 instrução por ciclo. · ciclos: 4 | Quatro instruções, quatro ciclos. | 2,6 | 2,37 | 1,83 | ancorada em 10,50 — a quarta instrução sai; contador em 4; termina até 13,50 s (folga 0,53 s) |
-| 03a | 3 | 14,80 | 18,16 | L0 · L1 · L2 · L3 (a legenda 1 entra em 16,1) | O RAIN-V é superescalar: tem quatro lanes. | 3,2 | 3,36 | 0,49 | ancorada em 14,60 — a CPU se divide em quatro lanes; termina até 18,30 s (folga 0,14 s) |
+| 03a | 3 | 14,80 | 18,01 | L0 · L1 · L2 · L3 (a legenda 1 entra em 16,1) | O RAIN-V é superescalar: tem quatro lanes. | 3,2 | 3,21 | 0,64 | ancorada em 14,60 — a CPU se divide em quatro lanes; termina até 18,30 s (folga 0,29 s) |
 | 03b | 3 | 18,65 | 20,71 | O RAIN-V é superescalar 4-wide: até 4 instruções por ciclo. · ciclos: 1 | Até quatro instruções por ciclo. | 2,3 | 2,06 | 0,79 | ancorada em 17,60 — os quatro tokens atravessam juntos (até 19,1); termina até 21,10 s (folga 0,39 s) |
 | 03c | 3 | 21,50 | 24,24 | L0 é sempre a mais antiga. | L0 guarda sempre a instrução mais antiga. | 2,9 | 2,74 | 1,86 | ancorada em 21,10 — legenda 2 e pulso em L0; termina até 25,50 s (folga 1,26 s) |
 | 04a | 4 | 26,10 | 28,77 | Fetch · busca 4 instruções | Primeiro, a busca: quatro por vez. | 2,9 | 2,67 | 0,43 | ancorada em 26,00 — bloco Fetch; termina até 29,00 s (folga 0,23 s) |
@@ -114,6 +138,15 @@ duração do WAV gerado. Tempos em segundos do vídeo.
 - **Aparas**: o silêncio das pontas de cada WAV é aparado a −50 dBFS,
   mantendo 40 ms de margem e um fade de 5 ms. As consoantes finais fracas
   ficam preservadas.
+- **Pronúncia** (procedimento reutilizável, Fase 6):
+  `produce.py pronunciation 01 --asr-python <python-com-faster-whisper>`
+  localiza os termos técnicos das falas, aplica o léxico, gera amostras curtas
+  (termo, frase-veículo, falas), registra o texto escrito e o enviado ao TTS
+  com os fonemas, monta `renders/pronuncia/ep01/demonstracao.wav` (seguida das
+  falas preservadas 01a e 03a), transcreve e sinaliza suspeitas em
+  `relatorio.md`. Resultado da Fase 6: nenhuma suspeita além de "RAIN-V:
+  precisa de escuta humana". **O agente não ouve áudio**; o relatório não
+  aprova pronúncia nenhuma.
 
 ## 5. Como regerar
 
@@ -124,6 +157,7 @@ cd videos
 .venv/bin/python tools/produce.py narration 01 --forcar        # regravar todas (novos bytes)
 .venv/bin/python tools/produce.py narration 01 --baixar-voz    # baixar o modelo se faltar
 .venv/bin/python tools/produce.py audio 01                     # remixar e juntar ao último render
+.venv/bin/python tools/produce.py pronunciation 01             # amostras + relatório de pronúncia
 ```
 
 Regravar muda os bytes e pode mudar a duração em alguns centésimos. Depois de

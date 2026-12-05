@@ -6,6 +6,7 @@ consomem. Nada aqui é escrito à mão.
 | Arquivo | Programa | Ciclos | RTL | Conferido contra |
 | --- | --- | --- | --- | --- |
 | `t1_canonical.json` | T1, ROM de `tests/central_processing_unit_tb.v:43-56` (gravada em `program`) | 0–18 | `2d61cd6` | cronograma `at(...)` do testbench (ciclos 0–18, `--check-tb`); tabela de [reference-traces.md §1.1](../../docs/videos/reference-traces.md#11-tabela-ciclo-a-ciclo) (`tests/test_data.py`); desmontagem da ROM = tabela do programa (`tests/test_traces.py`) |
+| `t1_frontend.json` | T1 (mesma ROM) + grupos `x_*` do front-end (tracer `+frontend`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json`; `--check-tb`; estados do preditor/BTB de [reference-traces.md §1.3](../../docs/videos/reference-traces.md#13-estado-do-preditor-e-do-btb-para-o-blt-pc-0x30) e linha F do EP02 (`tests/test_ep02_data.py`) |
 | `t4_benchmark.json` | T4: programas `independent` e `raw_chain` de `tests/cpu_program_tb.v` (`+program=<nome>`) | totais | `2d61cd6` | linha `PASS` do próprio testbench (exigida pelo extrator); `ipc` = `retired / cycles` (`tests/test_data.py`); valores de [reference-traces.md](../../docs/videos/reference-traces.md) |
 
 ## Regras
@@ -30,6 +31,8 @@ Regenerar (da raiz do repositório):
 ```sh
 videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --out videos/data/t1_canonical.json
+videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
+    --cycles 19 --check-tb --frontend --out videos/data/t1_frontend.json
 videos/.venv/bin/python videos/tools/extract_benchmark.py --out videos/data/t4_benchmark.json
 ```
 
@@ -105,3 +108,28 @@ Validação: `rainv.trace.validate(doc)` devolve a lista de erros;
 `rainv.trace.Trace(doc)` recusa documentos inválidos e oferece
 `.cycle(n)` e `.get(n, "grupo.campo")` (→ valor, `None` = X/Z, ou
 `MISSING`).
+
+### Extensões do front-end (`--frontend`, EP02)
+
+Lidas por hierarquia no mesmo instante (borda de descida) pela linha "X" do
+tracer; nenhum sinal é forçado e `src/` não muda. Registradores largos são
+impressos em binário (um dígito hexadecimal que mistura bits conhecidos e X
+sairia todo X). **Tabelas e ponteiros** mostram o estado **durante** o ciclo;
+`push_amount`, `pop_amount` e `x_train` dizem o que a borda que **encerra** o
+ciclo vai gravar (o efeito aparece no ciclo seguinte).
+
+| Grupo.campo | Tipo | Sinal RTL (`dut.fe.`…) |
+| --- | --- | --- |
+| `x_fetch.slot_valid` | lanes bool | `fetched_valid` (slot existe na ROM) |
+| `x_fetch.btb_hit`, `.btb_target`, `.btb_kind` | lanes | `branch_ctrl.btb_hit`, `btb_target` (0 em falha), `btb_kind` (0 cond., 1 JAL, 2 JALR) |
+| `x_fetch.counter_taken` | lanes bool | `branch_ctrl.bp_taken` (bit 1 do contador consultado) |
+| `x_fetch.slot_taken`, `.first_taken`, `.keep` | lanes bool | `branch_ctrl.slot_taken`, `first_taken`, `keep_slots` |
+| `x_fetch.push` | lanes bool | `predicted_valid & {4{fetch_enable}}` (= `push_valid` da fila) |
+| `x_fetch.pc_load`, `.pc_load_value`, `.predicted_target` | bool, u32, u32 | `pc_load`, `pc_load_value`, `branch_ctrl.predicted_fetch_target` |
+| `x_queue.head`, `.tail` | 0–7 | `queue.head`, `queue.tail` (índices físicos do buffer circular) |
+| `x_queue.can_push`, `.push_amount`, `.pop_amount`, `.flush` | bool, 0–4, 0–4, bool | `queue.can_push`, `push_amount`, `pop_amount`, `flush` |
+| `x_queue.entries[k]` | 8 × {`word`, `pc`, `predicted_taken`, `predicted_target`} | `queue.storage[k*97 +: 97]`; **inclui conteúdo velho**: a entrada só é válida se estiver entre `head` e `head + occupancy − 1` (módulo 8) |
+| `x_train.predictor_update`, `.btb_update` | lanes bool | `branch_ctrl.bp_update_valid`, `btb_update_valid` |
+| `x_train.pc`, `.taken`, `.target`, `.kind` | lanes | `branch_ctrl.exec_pc`, `resolve_taken`, `resolve_target`, `btb_update_kind` (valem só nas lanes com update) |
+| `x_predictor.counters[e]` | 64 × 0–3 | `branch_ctrl.predictor.counters[e*2 +: 2]` (índice = `PC[7:2]`) |
+| `x_btb.valid[e]`, `.tag[e]`, `.target[e]`, `.kind[e]` | 16 × … | `branch_ctrl.btb.entry_valid/entry_tag/entry_target/entry_kind` (índice = `PC[5:2]`, tag = `PC[31:6]`; campos de entrada nunca escrita são `null`) |

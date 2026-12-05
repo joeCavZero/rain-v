@@ -13,6 +13,13 @@
 //   iverilog -g2012 -s trace_tb -o /tmp/trace.out src/*.v videos/tools/trace_tb.v
 //   vvp -n /tmp/trace.out +cycles=19                              (T1)
 //   vvp -n /tmp/trace.out +hex=inputs/cpu/hazards.hex +cycles=40  (T2)
+//   vvp -n /tmp/trace.out +cycles=19 +frontend                    (T1 + front-end, EP02)
+//
+// +frontend acrescenta, logo após cada linha "T", uma linha "X" com o estado
+// interno do front-end (fila, consulta BTB/contador, corte do grupo, PC,
+// treino e conteúdo das tabelas), lido por hierarquia e amostrado na MESMA
+// borda de descida. Só leitura: nenhum sinal é forçado. Sem +frontend a saída
+// é idêntica à versão anterior.
 `timescale 1ns/1ps
 module trace_tb;
 reg clk=0, reset=1; always #5 clk=~clk;
@@ -20,7 +27,7 @@ wire [31:0] fetch_pc; wire [3:0] retire_valid; wire [127:0] retire_pc;
 wire [31:0] perf_cycles, perf_retired, perf_branches, perf_correct_predictions;
 wire [31:0] perf_mispredicts, perf_squashed, perf_stall_cycles, perf_empty_cycles, perf_redirects;
 central_processing_unit #(.IMEM_WORDS(256)) dut(.*);
-reg [1023:0] hex; integer c, i, ncyc;
+reg [1023:0] hex; integer c, i, ncyc; reg frontend;
 initial begin
     #1;
     for (i = 0; i < 256; i = i + 1) dut.memory.ram.mem[i] = 32'b0;   // como cpu_program_tb.v:67
@@ -39,6 +46,7 @@ initial begin
     for (i = 0; i < 64; i = i + 1)
         $display("R pc=%h word=%h", i * 4, dut.fe.fetch_unit.rom[i]);
     if (!$value$plusargs("cycles=%d", ncyc)) ncyc = 20;
+    frontend = $test$plusargs("frontend");
     repeat (2) @(posedge clk);
     #1 reset = 0;
     for (c = 0; c < ncyc; c = c + 1) begin
@@ -53,6 +61,28 @@ initial begin
             dut.mem_valid, dut.mem_pc,
             dut.wb_write_enable, dut.wb_write_address, dut.wb_write_data,
             retire_valid, retire_pc);
+        if (frontend)
+            // Fila: ponteiros, quantidades da borda que encerra o ciclo e as 8 entradas
+            // ({alvo previsto, previsto tomado, PC, instrução} = 97 bits cada).
+            // Busca: slots existentes, consulta BTB/contador por slot, corte e PC.
+            // Treino: escritas que a borda que encerra o ciclo aplica.
+            // Tabelas: estado DURANTE o ciclo (escritas valem a partir do ciclo seguinte).
+            // Registradores largos em BINÁRIO: em hex, um dígito que mistura bits
+            // conhecidos e X sairia todo X (as entradas de 97 bits não são múltiplas de 4).
+            $display("X c=%0d qh=%0d qt=%0d qcan=%b qpush=%0d qpop=%0d qflush=%b qst=%b fv=%b bhit=%b bkind=%b btgt=%h bpt=%b st=%b ft=%b keep=%b push=%b pcl=%b pclv=%h pft=%h bpu=%b btbu=%b upc=%h utk=%b utgt=%h ukind=%b ctr=%b bv=%b btag=%b btg=%b bk=%b",
+                c, dut.fe.queue.head, dut.fe.queue.tail, dut.fe.queue.can_push,
+                dut.fe.queue.push_amount, dut.fe.queue.pop_amount, dut.fe.queue.flush, dut.fe.queue.storage,
+                dut.fe.fetched_valid, dut.fe.branch_ctrl.btb_hit, dut.fe.branch_ctrl.btb_kind,
+                dut.fe.branch_ctrl.btb_target, dut.fe.branch_ctrl.bp_taken, dut.fe.branch_ctrl.slot_taken,
+                dut.fe.branch_ctrl.first_taken, dut.fe.branch_ctrl.keep_slots,
+                dut.fe.predicted_valid & {4{dut.fe.fetch_enable}},
+                dut.fe.pc_load, dut.fe.pc_load_value, dut.fe.branch_ctrl.predicted_fetch_target,
+                dut.fe.branch_ctrl.bp_update_valid, dut.fe.branch_ctrl.btb_update_valid,
+                dut.fe.branch_ctrl.exec_pc, dut.fe.branch_ctrl.resolve_taken, dut.fe.branch_ctrl.resolve_target,
+                dut.fe.branch_ctrl.btb_update_kind,
+                dut.fe.branch_ctrl.predictor.counters,
+                dut.fe.branch_ctrl.btb.entry_valid, dut.fe.branch_ctrl.btb.entry_tag,
+                dut.fe.branch_ctrl.btb.entry_target, dut.fe.branch_ctrl.btb.entry_kind);
     end
     $finish;
 end

@@ -1,0 +1,282 @@
+# Léxico de pronúncia da SÉRIE RAIN-V (todos os episódios).
+#
+# Grafia escrita (`written`) → texto enviado ao TTS (`tts.<motor>`). O texto da
+# tela nunca muda; só o que o sintetizador recebe. Formato e regras em
+# videos/src/rainv/audio/lexicon.py. Ajustes de um só episódio vão no
+# [lexicon] do audio/epNN/audio.toml (têm prioridade sobre este arquivo).
+#
+# status:
+#   aprovada  — ouvida e aceita pelo responsável humano
+#   candidata — melhor grafia encontrada nos testes; FALTA escuta humana
+#   nativa    — sem troca: a leitura padrão do Piper pt-BR foi conferida
+#               por fonemas (e por transcrição automática, quando houve)
+# O agente que gera estes arquivos NÃO ouve áudio: "candidata" só vira
+# "aprovada" pela pessoa responsável.
+#
+# Fonemas citados: saída de rainv.audio.tts.phonemes("pt_BR-cadu-medium", …)
+# (eSpeak NG pt-br dentro do Piper 1.9.0).
+#
+# Texto por motor (`tts`): cada motor consulta as chaves em ordem
+# (rainv.audio.lexicon.ENGINE_KEYS):
+#   piper                        → piper
+#   kokoro                       → kokoro, piper   (mesmo fonemizador eSpeak NG pt-br)
+#   openai/elevenlabs/google/azure → <motor>, neural, piper
+# `neural` é a forma para vozes de nuvem que leem texto comum ("Rain Five");
+# a grafia do Piper é ortografia portuguesa e serve de reserva. O status
+# "aprovada"/"candidata" vale para o motor em que a pessoa ouviu o termo: ao
+# trocar de motor, a pronúncia precisa de nova escuta.
+
+# ---------------------------------------------------------------- marca e ISA
+[[term]]
+written = "RAIN-V"
+pronunciation = "Rain Five"
+lang = "en"
+ipa = "ˈɹeɪn ˈfaɪv"
+tts = { piper = "Rêin Fáiv", neural = "Rain Five" }
+asr = ['\b(rain|reign|rein|reim|reem|ren|hen|hein|rei em|re in)\s?(five|faive?)\b']
+status = "candidata"
+note = """Pronúncia OFICIAL da marca, igual em todos os episódios: "Rain Five" \
+(o V é o algarismo romano 5, como em RISC-V). Sem léxico o Piper lê xaˈĩnvˈe \
+("Raím vê"); a grafia anterior "Rêin vê" (Fase 5) foi recusada na revisão humana. \
+"Rêin Fáiv" → xˈeĩn fˈaiv: ditongo de "rain" e "five" sem vogal final \
+epentética ("Fáive" → fˈaɪvɪ, "faivi"). O R inicial sai como o R forte do \
+pt-BR [x], não o [ɹ] do inglês: limite do fonema disponível na voz."""
+
+[[term]]
+written = "RISC-V"
+pronunciation = "Risk Five"
+lang = "en"
+ipa = "ˈɹɪsk ˈfaɪv"
+tts = { piper = "Rísc Fáiv", neural = "Risc Five" }
+asr = ['\b(risc|risk|risque)\s?(five|faive?)\b']
+status = "candidata"
+note = "Entrada separada da marca. Sem léxico: xˈiskvˈe (\"Risc vê\"). \"Rísc Fáiv\" → xˈisk fˈaiv (\"Rísque\" acrescenta [ɪ])."
+
+[[term]]
+written = "RV32I"
+pronunciation = "érre vê trinta e dois i"
+lang = "sigla"
+tts = { piper = "érre vê trinta e dois i" }
+status = "candidata"
+note = "Sem léxico sai ˌɛxɪvˈe tɾˈĩntɐ idˈoɪz ˈi (letras emendadas). A forma soletrada separa as letras."
+
+# ---------------------------------------------------------------- organização
+[[term]]
+written = "lanes"
+pronunciation = "lêins"
+lang = "en"
+tts = { piper = "lêins" }
+status = "aprovada"
+note = "Aprovada na revisão humana do EP01 (só RAIN-V foi contestada). Sem léxico o Piper lê \"lânes\"."
+
+[[term]]
+written = "lane"
+pronunciation = "lêin"
+lang = "en"
+tts = { piper = "lêin" }
+status = "aprovada"
+note = "Fase 5: \"a lane zero\" foi transcrita como \"além zero\"; prefira \"L0\" … \"L3\" para a lane numerada."
+
+[[term]]
+written = "L0"
+pronunciation = "Éle zero"
+lang = "pt-BR"
+tts = { piper = "Éle zero" }
+status = "aprovada"
+note = "Aprovada na revisão humana do EP01."
+
+[[term]]
+written = "L1"
+pronunciation = "Éle um"
+tts = { piper = "Éle um" }
+status = "candidata"
+note = "Mesma regra de L0."
+
+[[term]]
+written = "L2"
+pronunciation = "Éle dois"
+tts = { piper = "Éle dois" }
+status = "candidata"
+note = "Mesma regra de L0."
+
+[[term]]
+written = "L3"
+pronunciation = "Éle três"
+tts = { piper = "Éle três" }
+status = "candidata"
+note = "Mesma regra de L0."
+
+[[term]]
+written = "Superscalar"
+pronunciation = "superescalar"
+prefer = "superescalar"
+status = "nativa"
+note = "Use a forma portuguesa \"superescalar\" (sˌupeɾˌeskalˈaɾ)."
+
+[[term]]
+written = "Pipeline"
+pronunciation = "páip-láin"
+lang = "en"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa pˌaɪpɪlˈaɪnɪ (\"páipilaini\"), conferida por transcrição na Fase 5. Quando couber, prefira \"estágios\"."
+
+# ---------------------------------------------------------------- estágios
+[[term]]
+written = "Fetch"
+pronunciation = "busca"
+lang = "en"
+prefer = "busca"
+case_sensitive = false
+status = "nativa"
+note = "Na narração diga \"busca\". Se o termo inglês for necessário, o Piper lê fˈetʃ (\"fétch\"), aceitável."
+
+[[term]]
+written = "Decode"
+pronunciation = "decodificação"
+prefer = "decodificação"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa dˌekˈɔdʒɪ (\"decóde\"), fraca; prefira a tradução."
+
+[[term]]
+written = "Issue"
+pronunciation = "emissão"
+prefer = "emissão"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa ˈiʃu (\"íchu\"). Na narração, \"emissão\" ou \"decide quem pode seguir\"."
+
+[[term]]
+written = "Execute"
+pronunciation = "execução"
+prefer = "execução"
+case_sensitive = false
+status = "nativa"
+
+[[term]]
+written = "Memory"
+pronunciation = "memória"
+prefer = "memória"
+case_sensitive = false
+status = "nativa"
+
+[[term]]
+written = "Writeback"
+pronunciation = "ráit-béque"
+lang = "en"
+prefer = "escrita nos registradores"
+case_sensitive = false
+tts = { piper = "ráit béque" }
+status = "candidata"
+note = "Sem léxico: wɾˌitebˈak (\"uritebác\"). Com \"ráit béque\": xˈaitʃ bˈɛkɪ. Prefira a tradução."
+
+# ---------------------------------------------------------------- desvios e busca
+[[term]]
+written = "Branch"
+pronunciation = "desvio"
+prefer = "desvio"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa bɾˈɐ̃nʃ (\"brânch\"). Na narração, \"desvio\"."
+
+[[term]]
+written = "BTB"
+pronunciation = "bê tê bê"
+lang = "sigla"
+status = "nativa"
+note = "Leitura nativa bˌetˌebˈe. Na primeira menção, explique: tabela de destinos de desvio."
+
+[[term]]
+written = "PC"
+pronunciation = "pê cê"
+lang = "sigla"
+status = "nativa"
+note = "Leitura nativa pˌesˈe."
+
+[[term]]
+written = "IPC"
+pronunciation = "i pê cê"
+lang = "sigla"
+status = "nativa"
+note = "Leitura nativa ˌipˌesˈe; ouvida no EP01 aprovado."
+
+[[term]]
+written = "CPU"
+pronunciation = "cê pê u"
+lang = "sigla"
+status = "nativa"
+note = "Leitura nativa sˌepˌeˈu; ouvida no EP01 aprovado."
+
+[[term]]
+written = "ALU"
+pronunciation = "á éle u"
+lang = "sigla"
+tts = { piper = "á éle u" }
+status = "candidata"
+note = "Sem léxico: alˈu (\"alú\"). Em pt-BR a sigla usual é ULA; prefira \"unidade lógica e aritmética\"."
+
+[[term]]
+written = "JAL"
+pronunciation = "jota a éle"
+lang = "sigla"
+tts = { piper = "jota a éle" }
+status = "candidata"
+note = "Sem léxico: ʒˈaʊ (\"jau\")."
+
+[[term]]
+written = "JALR"
+pronunciation = "jota a éle érre"
+lang = "sigla"
+tts = { piper = "jota a éle érre" }
+status = "candidata"
+note = "Sem léxico: ʒˈalɾ."
+
+[[term]]
+written = "hit"
+pronunciation = "acerto"
+prefer = "acerto"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa hˈitʃ. Na narração, \"acerto\" (na BTB) ou \"encontrou\"."
+
+[[term]]
+written = "miss"
+pronunciation = "falha"
+prefer = "falha"
+case_sensitive = false
+status = "nativa"
+note = "Na narração, \"falha\" ou \"não encontrou\"."
+
+[[term]]
+written = "taken"
+pronunciation = "tomado"
+prefer = "tomado"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa tˈakeɪm (errada). Na narração, \"tomado\" / \"não tomado\"."
+
+[[term]]
+written = "head"
+pronunciation = "cabeça"
+prefer = "cabeça (início da fila)"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa hˈɛdʒ. Na narração, \"início da fila\"."
+
+[[term]]
+written = "tail"
+pronunciation = "cauda"
+prefer = "cauda (fim da fila)"
+case_sensitive = false
+status = "nativa"
+note = "Leitura nativa tˈejw. Na narração, \"fim da fila\"."
+
+[[term]]
+written = "buffer"
+pronunciation = "búfer"
+lang = "en"
+tts = { piper = "búfer" }
+case_sensitive = false
+status = "candidata"
+note = "Sem léxico: bˈɐfeɾ. Prefira \"fila\"."

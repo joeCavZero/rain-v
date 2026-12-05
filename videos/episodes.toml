@@ -38,10 +38,17 @@ audio = "videos/audio/ep01/audio.toml"
 [episodes.02]
 title = "Fetch: buscar 4 e prever o caminho"
 storyboard = "docs/videos/episodes/02-fetch.md"
-status = "planejado"
-g3 = "pendente"
+visual_spec = "docs/videos/episodes/02-fetch-visual.md"
+module = "rainv.scenes.ep02_fetch"
+scene_class = "Ep02Fetch"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP02.md"
 g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP02.md"
 duration_s = 90
+data = ["videos/data/t1_frontend.json"]
+audio = "videos/audio/ep02/audio.toml"
 
 [episodes.03]
 title = "Decode e Issue: quem pode ir agora?"
