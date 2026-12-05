@@ -26,6 +26,7 @@ MODES = {
     "cell": TokenGeometry(1.4, 0.30, 0.06, "mono_small"),  # dentro da fila
     "full": TokenGeometry(2.1, 0.5, 0.25, "code"),
     "slot": TokenGeometry(1.45, 0.32, 0.08, "mono_small"),  # EP02: slot de busca ("0x30 blt")
+    "decode": TokenGeometry(2.2, 0.46, 0.2, "mono_small"),  # EP03: janela decodificada ("beq x0, x0, 0x24")
 }
 
 

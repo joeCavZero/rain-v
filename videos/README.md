@@ -8,20 +8,22 @@ Código que produz os sete vídeos de 90 s descritos em
 **G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP01.md](../docs/AUDIT_G4_EP01.md)); a pronúncia
 da marca foi corrigida para **"Rain Five"** e aguarda escuta. O **EP02 (Fetch)**
 também está implementado e renderizado (G3 aprovado, mesma voz e trilha) —
-**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP02.md](../docs/AUDIT_G4_EP02.md)). Os episódios
-03–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
+**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP02.md](../docs/AUDIT_G4_EP02.md)). O **EP03
+(Decode/Issue)** foi implementado e renderizado em 2026-12-05 (G3 aprovado, voz R, mesma trilha) —
+**G4 PENDENTE DE REVISÃO HUMANA** ([AUDIT_G4_EP03.md](../docs/AUDIT_G4_EP03.md)). Os episódios
+04–07 estão só **planejados** no manifesto (sem G3, sem código, sem vídeo).
 
 A especificação é a documentação; este código a segue:
 
 | Pergunta | Onde está a resposta |
 | --- | --- |
 | O que cada episódio mostra, com que texto e em que tempo | `docs/videos/episodes/NN-*.md` (roteiro/storyboard) |
-| Como cada episódio é desenhado (regiões, tipografia, sequência) | [`01-overview-visual.md`](../docs/videos/episodes/01-overview-visual.md), [`02-fetch-visual.md`](../docs/videos/episodes/02-fetch-visual.md) |
+| Como cada episódio é desenhado (regiões, tipografia, sequência) | [`01-overview-visual.md`](../docs/videos/episodes/01-overview-visual.md), [`02-fetch-visual.md`](../docs/videos/episodes/02-fetch-visual.md), [`03-decode-issue-visual.md`](../docs/videos/episodes/03-decode-issue-visual.md) |
 | Cores, fontes, tamanhos, movimento | [`docs/videos/visual-style.md`](../docs/videos/visual-style.md) → `src/rainv/theme.py` |
 | Componentes, nomes, render, verificação | [`docs/videos/production-guide.md`](../docs/videos/production-guide.md) |
 | Valores da CPU | traços em `data/` e [`docs/videos/reference-traces.md`](../docs/videos/reference-traces.md) |
-| Narração, pronúncia, trilha e mixagem | [`audio/README.md`](audio/README.md) (léxico da série: **RAIN-V = "Rain Five"**), [`01-overview-narration.md`](../docs/videos/episodes/01-overview-narration.md), [`02-fetch-narration.md`](../docs/videos/episodes/02-fetch-narration.md) |
-| Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md), [`AUDIT_G3_EP02.md`](../docs/AUDIT_G3_EP02.md), [`AUDIT_G4_EP02.md`](../docs/AUDIT_G4_EP02.md) |
+| Narração, pronúncia, trilha e mixagem | [`audio/README.md`](audio/README.md) (léxico da série: **RAIN-V = "Rain Five"**), [`01-overview-narration.md`](../docs/videos/episodes/01-overview-narration.md), [`02-fetch-narration.md`](../docs/videos/episodes/02-fetch-narration.md), [`03-decode-issue-narration.md`](../docs/videos/episodes/03-decode-issue-narration.md) |
+| Portões de revisão | [`docs/agents/README.md`](../docs/agents/README.md), [`AUDIT_G3_EP01.md`](../docs/AUDIT_G3_EP01.md), [`AUDIT_G3_EP02.md`](../docs/AUDIT_G3_EP02.md), [`AUDIT_G4_EP02.md`](../docs/AUDIT_G4_EP02.md), [`AUDIT_G3_EP03.md`](../docs/AUDIT_G3_EP03.md), [`AUDIT_G4_EP03.md`](../docs/AUDIT_G4_EP03.md) |
 
 Mudança de conteúdo começa sempre pelo `.md` (com revisão), nunca pelo código.
 
@@ -36,7 +38,8 @@ videos/
 │   ├── lexicon.toml     léxico de pronúncia da SÉRIE (RAIN-V = "Rain Five"), texto por motor de TTS
 │   ├── voice_candidates.toml  comparação de vozes (trecho + até 3 candidatas)
 │   ├── ep01/            audio.toml (fonte) + voice/*.wav e takes.json (falas preservadas)
-│   └── ep02/            idem para o EP02
+│   ├── ep02/            idem para o EP02
+│   └── ep03/            idem para o EP03
 ├── pyproject.toml       pacote rainv-videos; manim==0.22.1, pytest==9.2.0 (dev), piper-tts==1.9.0 (audio),
 │                        kokoro-onnx==0.4.9 (kokoro)
 ├── requirements.lock    versões exatas instaladas (pip freeze)

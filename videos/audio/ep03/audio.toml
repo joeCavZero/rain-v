@@ -1,0 +1,230 @@
+# Áudio do EP03 — fonte versionável: narração (texto, tempos, voz), trilha e mixagem.
+#
+# Documento humano correspondente: docs/videos/episodes/03-decode-issue-narration.md
+# (a tabela entre os marcadores é regenerada por `produce.py narration 03`).
+#
+# Cada fala:
+#   id       identificador estável (nome do WAV em voice/)
+#   scene    cena do roteiro (03-decode-issue.md)
+#   start    início absoluto (s), ancorado em um evento de 03-decode-issue-visual.md
+#   anchor   o evento visual que a fala acompanha (e o seu tempo)
+#   end_by   limite de sincronização: a fala precisa terminar até aqui
+#            (próximo evento que ela não pode atravessar, ou fim da cena)
+#   visible  texto que está na tela durante a fala (referência)
+#   text     texto narrado (grafia normal; o léxico abaixo ajusta a pronúncia)
+#   pace     opcional: length_scale só desta fala (padrão: [voice].length_scale)
+
+[narration]
+episode = "03"
+language = "pt-BR"
+storyboard = "docs/videos/episodes/03-decode-issue.md"
+visual_spec = "docs/videos/episodes/03-decode-issue-visual.md"
+doc = "docs/videos/episodes/03-decode-issue-narration.md"
+# folga mínima entre o fim de uma fala e o início da seguinte (respiração)
+min_gap = 0.35
+
+# Voz da série: ESCOLHIDA pelo responsável em 2026-12-05 (voz "R" da comparação
+# da Fase 7, docs/videos/narration-voice-comparison.md). Kokoro (A, B) e os
+# motores de nuvem ficam como infraestrutura experimental; não troque o motor
+# sem nova escolha humana (trocar regera todas as falas aprovadas).
+[voice]
+engine = "piper"
+model = "pt_BR-cadu-medium"
+# Piper: length_scale > 1 desacelera; 1,0 é o padrão do modelo.
+length_scale = 1.08
+noise_scale = 0.5
+noise_w = 0.333
+# silêncio inserido entre frases de uma mesma fala (s)
+sentence_silence = 0.22
+
+# Pronúncia: o léxico da SÉRIE (audio/lexicon.toml) vale para todos os
+# episódios — RAIN-V é sempre "Rain Five" (TTS: "Rêin Fáiv"). Aqui ficam só
+# ajustes deste episódio: "grafia" = "texto ao TTS" ou tabela completa.
+[lexicon]
+# (vazio) "Decode", "Issue", "RAW", "issue_count" e os nomes de registrador (x5…)
+# não são falados: a narração diz "decodificação", "emissão", "dependência" e
+# descreve as instruções pela ordem ("a primeira", "a segunda").
+
+# Trilha: composição original do projeto, sintetizada por código
+# (src/rainv/audio/music.py). Para usar uma faixa de terceiros, troque por
+#   file = "audio/music/<arquivo>.wav" + title, author, source, license, url, attribution
+# (todos obrigatórios; a licença precisa permitir uso e distribuição do vídeo).
+[music]
+track = "rainv-estudo"
+
+# Mixagem (dB relativos ao alvo de loudness da narração; EBU R128 via FFmpeg).
+[mix]
+speech_lufs = -16.0      # narração normalizada para este alvo (fala isolada)
+music_open_db = -6.0     # trilha na abertura (cena 1) e no encerramento (cena 8)
+music_body_db = -11.0    # trilha nos respiros das cenas 2–7
+music_duck_db = -19.0    # trilha sob a fala (≈ 15–20 dB abaixo da narração)
+music_open_duck_db = -14.0  # sob a fala da abertura e do encerramento (trilha mais presente)
+duck_attack = 0.30       # s: a trilha começa a baixar antes da fala
+duck_hold = 1.5          # s: pausas menores que isto não levantam a trilha (sem "bombeamento")
+duck_release = 0.70      # s: e volta devagar depois dela
+fade_in = 1.0            # s
+fade_out = 2.0           # s (termina exatamente no fim do vídeo)
+true_peak_max = -1.5     # dBTP do arquivo final
+final_lufs = -16.0       # loudness integrado do áudio final
+
+[[lines]]
+id = "01a"
+scene = 1
+start = 1.05
+anchor = "0,30 — logo, título e subtítulo entram"
+end_by = 3.60
+visible = "RAIN-V · EP 03 · Decode e Issue: quem pode ir agora?"
+text = "RAIN-V: quem pode ir agora?"
+
+[[lines]]
+id = "02a"
+scene = 2
+start = 4.85
+anchor = "4,60 — contorno da janela na fila + legenda 1"
+end_by = 8.70
+visible = "A janela: as 4 instruções mais antigas da fila."
+text = "A janela são as quatro instruções mais antigas da fila."
+
+[[lines]]
+id = "02b"
+scene = 2
+start = 9.05
+anchor = "8,80 — campos binários de add x5 + legenda 2"
+end_by = 15.20
+visible = "4 decoders extraem registradores, imediato e sinais de controle."
+text = "Quatro decodificadores, um por lane, separam os campos de cada instrução."
+
+[[lines]]
+id = "03a"
+scene = 3
+start = 17.15
+anchor = "16,90 — as 8 leituras chegam ao banco + legenda 1"
+end_by = 22.40
+visible = "8 portas de leitura: rs1 e rs2 das 4 lanes juntas."
+text = "Cada uma pede até dois registradores: oito leituras por ciclo."
+
+[[lines]]
+id = "03b"
+scene = 3
+start = 22.85
+anchor = "22,60 — x0 \"sempre 0\" + legenda 2"
+end_by = 27.20
+visible = "x0 sempre vale 0."
+text = "E o registrador zero vale sempre zero."
+
+[[lines]]
+id = "04a"
+scene = 4
+start = 29.05
+anchor = "28,80 — as 6 comparações: nenhum \"=\" (legenda 1 em 30,0)"
+end_by = 32.80
+visible = "Ciclo 1: nenhuma lê o que outra escreve."
+text = "No ciclo um, nenhuma usa o que outra escreve."
+
+[[lines]]
+id = "04b"
+scene = 4
+start = 33.25
+anchor = "33,00 — coluna issue_valid = 1111 + legenda 2"
+end_by = 35.90
+visible = "As 4 são emitidas juntas: issue_valid = 1111"
+text = "As quatro estão prontas e saem juntas."
+
+[[lines]]
+id = "05a"
+scene = 5
+start = 41.05
+anchor = "40,80 — seta rd → rs1 (L0 → L1) + legenda 1"
+end_by = 46.60
+visible = "add x6 lê x5, que add x5 ainda vai calcular."
+text = "No ciclo dois, a segunda usa um valor que a primeira ainda vai calcular."
+
+[[lines]]
+id = "05b"
+scene = 5
+start = 47.05
+anchor = "46,80 — raw_group acende L1 e L2 + legenda 2"
+end_by = 49.80
+visible = "Dependência RAW dentro do grupo: raw_group = 0110"
+text = "E a terceira depende da segunda."
+
+[[lines]]
+id = "05c"
+scene = 5
+start = 50.25
+anchor = "50,00 — linha do beq destacada"
+end_by = 57.20
+visible = "raw_group = 0110 · dependency_checker.v:25-26"
+text = "O desvio usa só o registrador zero: não depende de ninguém."
+
+[[lines]]
+id = "06a"
+scene = 6
+start = 58.85
+anchor = "58,60 — coluna prontas = 1001"
+end_by = 60.60
+visible = "prontas: L0 e L3"
+text = "Duas estão prontas."
+
+[[lines]]
+id = "06b"
+scene = 6
+start = 61.05
+anchor = "60,80 — cadeia de prefixo trava em L1 + legenda 1"
+end_by = 64.20
+visible = "A primeira lane bloqueada segura todas as seguintes."
+text = "Mas a segunda está bloqueada, e segura as seguintes."
+
+[[lines]]
+id = "06c"
+scene = 6
+start = 64.65
+anchor = "64,40 — legenda 2 (\"pronta, mas espera\" em 62,6)"
+end_by = 67.20
+visible = "O beq está pronto, mas espera: sem ultrapassagens."
+text = "Mesmo pronto, o desvio espera."
+
+[[lines]]
+id = "06d"
+scene = 6
+start = 67.65
+anchor = "67,40 — legenda 3"
+end_by = 69.80
+visible = "issue_valid = 0001 · issue_count = 1"
+text = "Só a primeira sai."
+
+[[lines]]
+id = "07a"
+scene = 7
+start = 74.85
+anchor = "74,60 — fila do ciclo 3 + legenda 1"
+end_by = 77.40
+visible = "A janela avança issue_count posições por ciclo."
+text = "A janela anda só o que saiu."
+
+[[lines]]
+id = "07b"
+scene = 7
+start = 77.85
+anchor = "77,60 — ciclo 4: máscaras 1111 e a célula 4"
+end_by = 80.20
+visible = "emitidas por ciclo: 4 · 1 · 1 · 4 · máximo 4"
+text = "Depois, saem as quatro."
+
+[[lines]]
+id = "07c"
+scene = 7
+start = 80.65
+anchor = "80,40 — stall_request + legenda 2"
+end_by = 84.20
+visible = "Se nenhuma lane sai, a janela fica parada: stall."
+text = "Se nenhuma sai, a janela fica parada."
+
+[[lines]]
+id = "08a"
+scene = 8
+start = 85.25
+anchor = "85,00 — resumo entra"
+end_by = 89.50
+visible = "Decodificar · checar dependências · emitir o prefixo pronto"
+text = "Decodificar, checar dependências, emitir o prefixo pronto."

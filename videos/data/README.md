@@ -7,6 +7,7 @@ consomem. Nada aqui é escrito à mão.
 | --- | --- | --- | --- | --- |
 | `t1_canonical.json` | T1, ROM de `tests/central_processing_unit_tb.v:43-56` (gravada em `program`) | 0–18 | `2d61cd6` | cronograma `at(...)` do testbench (ciclos 0–18, `--check-tb`); tabela de [reference-traces.md §1.1](../../docs/videos/reference-traces.md#11-tabela-ciclo-a-ciclo) (`tests/test_data.py`); desmontagem da ROM = tabela do programa (`tests/test_traces.py`) |
 | `t1_frontend.json` | T1 (mesma ROM) + grupos `x_*` do front-end (tracer `+frontend`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json`; `--check-tb`; estados do preditor/BTB de [reference-traces.md §1.3](../../docs/videos/reference-traces.md#13-estado-do-preditor-e-do-btb-para-o-blt-pc-0x30) e linha F do EP02 (`tests/test_ep02_data.py`) |
+| `t1_decode_issue.json` | T1 (mesma ROM) + `x_*` do front-end + grupos `x_decode`/`x_issue` (tracer `+frontend +decode`) | 0–18 | `2d61cd6` | grupos padrão **idênticos** a `t1_canonical.json` e `x_*` do front-end a `t1_frontend.json`; `--check-tb`; Tabela F do EP03; o JSON é igual a uma simulação nova do RTL (`tests/test_ep03.py`); conferências do `issue_unit` no carregamento (`rainv.utils.decode_issue`) |
 | `t4_benchmark.json` | T4: programas `independent` e `raw_chain` de `tests/cpu_program_tb.v` (`+program=<nome>`) | totais | `2d61cd6` | linha `PASS` do próprio testbench (exigida pelo extrator); `ipc` = `retired / cycles` (`tests/test_data.py`); valores de [reference-traces.md](../../docs/videos/reference-traces.md) |
 
 ## Regras
@@ -33,6 +34,8 @@ videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --out videos/data/t1_canonical.json
 videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
     --cycles 19 --check-tb --frontend --out videos/data/t1_frontend.json
+videos/.venv/bin/python videos/tools/extract_trace.py --program t1_canonical \
+    --cycles 19 --check-tb --frontend --decode --out videos/data/t1_decode_issue.json
 videos/.venv/bin/python videos/tools/extract_benchmark.py --out videos/data/t4_benchmark.json
 ```
 
@@ -133,3 +136,27 @@ ciclo vai gravar (o efeito aparece no ciclo seguinte).
 | `x_train.pc`, `.taken`, `.target`, `.kind` | lanes | `branch_ctrl.exec_pc`, `resolve_taken`, `resolve_target`, `btb_update_kind` (valem só nas lanes com update) |
 | `x_predictor.counters[e]` | 64 × 0–3 | `branch_ctrl.predictor.counters[e*2 +: 2]` (índice = `PC[7:2]`) |
 | `x_btb.valid[e]`, `.tag[e]`, `.target[e]`, `.kind[e]` | 16 × … | `branch_ctrl.btb.entry_valid/entry_tag/entry_target/entry_kind` (índice = `PC[5:2]`, tag = `PC[31:6]`; campos de entrada nunca escrita são `null`) |
+
+### Extensões de decode/issue (`--decode`, EP03)
+
+Linha "D" do tracer (`+decode`), lida por hierarquia na mesma borda de
+descida; nenhum sinal é forçado e `src/` não muda. Os arquivos sem
+`--decode` saem byte a byte iguais aos anteriores. Listas por lane
+`[L0, L1, L2, L3]` (L0 = mais antiga, a cabeça da fila).
+
+| Grupo.campo | Tipo | Sinal RTL (`dut.`…) |
+| --- | --- | --- |
+| `x_decode.word` | lanes u32 | `decoded_instructions` (a janela = 4 entradas a partir de `head`) |
+| `x_decode.rs1`, `.rs2`, `.rd` | lanes 0–31 | `decoded_rs1`, `decoded_rs2`, `decoded_rd` (campos da palavra, mesmo quando não usados) |
+| `x_decode.uses_rs1`, `.uses_rs2`, `.reg_write`, `.illegal` | lanes bool | `decoded_uses_rs1/2`, `decoded_reg_write`, `decoded_illegal` |
+| `x_issue.rs1_resolved`, `.rs2_resolved` | lanes bool | `rs1_resolved`, `rs2_resolved` (operando disponível: banco ou encaminhamento) |
+| `x_issue.pending_block` | lanes bool | `issue.pending_block` = `~rs1_resolved \| ~rs2_resolved` |
+| `x_issue.consumed` | lanes bool | `issue.consumed` (a cadeia do prefixo, `issue_unit.v:24-30`) |
+| `x_issue.count` | 0–4 | `issue_count` |
+| `x_issue.waw` | lanes bool | `dependencies.waw_bits` (registrado; o EP03 não usa) |
+
+`rainv.utils.decode_issue.DecodeIssueTrace` confere em cada ciclo: as
+comparações `j < l` recalculadas pela fórmula de `dependency_checker.v`
+têm OU igual a `issue.raw_group`; o prefixo das candidatas prontas é igual
+a `x_issue.consumed`; `consumed & ~illegal` é igual a `issue.valid`; a
+soma é `x_issue.count`; a palavra decodificada é a da ROM.

@@ -1,0 +1,203 @@
+"""Leitura de decode/issue no traço (``videos/data/t1_decode_issue.json``) para o EP03.
+
+O traço é o T1 gerado com ``--frontend --decode`` (``tools/extract_trace.py``):
+os grupos padrão são idênticos aos de ``t1_canonical.json``, os ``x_*`` do
+front-end aos de ``t1_frontend.json``, e ``x_decode``/``x_issue`` trazem a
+janela decodificada e a cadeia do ``issue_unit`` (classe **observado**).
+
+O que este módulo calcula a partir deles (classe **derivado**) é sempre
+conferido contra o sinal observado correspondente; uma divergência levanta
+``ValueError`` (nunca é desenhada):
+
+* ``compare(c)`` — as 6 comparações do ``dependency_checker`` (pares
+  ``j < l``), pela fórmula de ``dependency_checker.v:25-30``; o OU de cada
+  linha tem de ser igual a ``issue.raw_group`` observado;
+* ``ready(c)`` — candidatas **individualmente** prontas:
+  ``valid & ~pending_block & (~raw_group | illegal)`` (os termos de cada
+  ``consumed[i]`` de ``issue_unit.v:24-30``, **sem** a cadeia);
+* ``prefix(ready)`` — a restrição de prefixo (a cadeia ``consumed[i] =
+  consumed[i-1] & …``); tem de ser igual a ``x_issue.consumed`` observado,
+  e ``consumed & ~illegal`` igual a ``issue.valid``.
+
+Máscaras: listas ``[L0, L1, L2, L3]`` (L0 = mais antiga); ``bits()`` escreve
+com a lane 3 à esquerda, como o RTL (``4'b0110`` = L1 e L2) e os documentos.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from rainv.trace import Trace
+from rainv.utils import rv32
+from rainv.utils.frontend import FrontEndTrace
+
+DATA = Path(__file__).resolve().parents[3] / "data" / "t1_decode_issue.json"
+LANES = 4
+
+PROVENANCE = {
+    "window_pc": "observado", "window_word": "observado", "instr_text": "derivado",
+    "rd": "observado", "rs1": "observado", "rs2": "observado", "uses_rs1": "observado",
+    "uses_rs2": "observado", "reg_write": "observado", "illegal": "observado",
+    "raw_group": "observado", "pending_block": "observado", "consumed": "observado",
+    "issue_valid": "observado", "issue_count": "observado", "stall": "observado",
+    "compare": "derivado", "ready": "derivado", "decode_fields": "derivado",
+}
+
+
+def bits(lanes: list[bool]) -> str:
+    """``[L0..L3]`` → ``"0110"`` (lane 3 à esquerda, ordem dos bits do RTL)."""
+    return "".join("1" if b else "0" for b in reversed(lanes))
+
+
+def prefix(ready: list[bool], illegal: list[bool] | None = None) -> list[bool]:
+    """Cadeia in-order de ``issue_unit.v:24-30``: a lane *i* só sai se todas as anteriores saírem."""
+    out, ok = [], True
+    for r in ready:
+        ok = ok and bool(r)
+        out.append(ok)
+    return out
+
+
+@dataclass(frozen=True)
+class DecodedLane:
+    lane: int
+    valid: bool
+    pc: int | None
+    word: int | None
+    text: str | None          # desmontagem da palavra (derivado)
+    rd: int | None            # registrador escrito; None se reg_write = 0 ou rd = x0 (não gera dependência)
+    rs1: int | None           # None se uses_rs1 = 0
+    rs2: int | None           # None se uses_rs2 = 0
+    raw: bool
+    pending: bool
+    illegal: bool
+    ready: bool               # derivado: individualmente pronta (sem a cadeia)
+    consumed: bool
+    issued: bool
+
+
+@dataclass(frozen=True)
+class Field:
+    name: str
+    hi: int
+    lo: int
+    bits: str
+
+
+# Campos de uma instrução tipo R, do bit 31 ao 0 (instruction_decoder.v:18-23).
+R_FIELDS = (("funct7", 31, 25), ("rs2", 24, 20), ("rs1", 19, 15), ("funct3", 14, 12), ("rd", 11, 7),
+            ("opcode", 6, 0))
+
+
+def fields(word: int) -> list[Field]:
+    return [Field(n, hi, lo, format((word >> lo) & ((1 << (hi - lo + 1)) - 1), f"0{hi - lo + 1}b"))
+            for n, hi, lo in R_FIELDS]
+
+
+class DecodeIssueTrace(FrontEndTrace):
+    """Front-end (EP02) + decode/issue (EP03) do mesmo traço."""
+
+    def __init__(self, path: Path = DATA):
+        super().__init__(path)
+        for rec in self.doc["cycles"]:
+            for g in ("x_decode", "x_issue"):
+                if g not in rec:
+                    raise ValueError(f"{path.name}: ciclo {rec['cycle']} sem o grupo {g} (gere com --decode)")
+        for rec in self.doc["cycles"]:
+            self._check(rec["cycle"])
+
+    # ---- janela decodificada --------------------------------------------------------
+    def lanes(self, c: int) -> list[DecodedLane]:
+        r = self.rec(c)
+        w, d, iss, xi = r["window"], r["x_decode"], r["issue"], r["x_issue"]
+        rdy = self.ready(c)
+        out = []
+        for i in range(LANES):
+            valid = bool(w["valid"][i])
+            pc = w["pc"][i] if valid else None
+            word = d["word"][i] if valid else None
+            text = self.asm(pc) if valid else None
+            if valid and word != self.rom[pc]:
+                raise ValueError(f"ciclo {c} lane {i}: palavra decodificada ≠ ROM[{pc:#x}]")
+            rd = d["rd"][i] if (valid and d["reg_write"][i] and d["rd"][i]) else None
+            rs1 = d["rs1"][i] if (valid and d["uses_rs1"][i]) else None
+            rs2 = d["rs2"][i] if (valid and d["uses_rs2"][i]) else None
+            out.append(DecodedLane(i, valid, pc, word, text, rd, rs1, rs2, bool(iss["raw_group"][i]),
+                                   bool(xi["pending_block"][i]), bool(d["illegal"][i]) if valid else False,
+                                   rdy[i], bool(xi["consumed"][i]), bool(iss["valid"][i])))
+        return out
+
+    def window_pcs(self, c: int) -> list[int]:
+        return [ln.pc for ln in self.lanes(c) if ln.valid]
+
+    # ---- dependency_checker -----------------------------------------------------------
+    def compare(self, c: int) -> dict[tuple[int, int], bool]:
+        """``(j, l)`` com ``j < l`` → a lane ``l`` lê o que a lane ``j`` escreve (dependency_checker.v:25-30)."""
+        r = self.rec(c)
+        v, d = r["window"]["valid"], r["x_decode"]
+        out = {}
+        for lane in range(LANES):
+            for j in range(lane):
+                hit = bool(v[lane] and v[j] and d["reg_write"][j] and d["rd"][j] != 0 and (
+                    (d["uses_rs1"][lane] and d["rs1"][lane] == d["rd"][j])
+                    or (d["uses_rs2"][lane] and d["rs2"][lane] == d["rd"][j])))
+                out[(j, lane)] = hit
+        return out
+
+    def raw_producer(self, c: int, lane: int) -> tuple[int, int] | None:
+        """``(lane produtora, registrador)`` da dependência da ``lane`` (a mais nova das produtoras)."""
+        hits = [j for (j, l), h in self.compare(c).items() if l == lane and h]
+        if not hits:
+            return None
+        j = max(hits)
+        return j, self.rec(c)["x_decode"]["rd"][j]
+
+    # ---- issue_unit -------------------------------------------------------------------
+    def ready(self, c: int) -> list[bool]:
+        r = self.rec(c)
+        v, raw = r["window"]["valid"], r["issue"]["raw_group"]
+        pend, ill = r["x_issue"]["pending_block"], r["x_decode"]["illegal"]
+        return [bool(v[i] and not pend[i] and (not raw[i] or ill[i])) for i in range(LANES)]
+
+    def raw_mask(self, c: int) -> list[bool]:
+        return [bool(b) for b in self.rec(c)["issue"]["raw_group"]]
+
+    def issue_mask(self, c: int) -> list[bool]:
+        return [bool(b) for b in self.rec(c)["issue"]["valid"]]
+
+    def pending_mask(self, c: int) -> list[bool]:
+        return [bool(b) for b in self.rec(c)["x_issue"]["pending_block"]]
+
+    def issue_count(self, c: int) -> int:
+        return self.rec(c)["x_issue"]["count"]
+
+    def stall(self, c: int) -> bool:
+        return bool(self.rec(c)["issue"]["stall"])
+
+    def ex_pcs(self, c: int) -> list[int | None]:
+        ex = self.rec(c)["ex"]
+        return [pc if v else None for pc, v in zip(ex["pc"], ex["valid"])]
+
+    # ---- conferências --------------------------------------------------------------------
+    def _check(self, c: int) -> None:
+        r = self.rec(c)
+        cmp = self.compare(c)
+        raw = [any(h for (j, l), h in cmp.items() if l == lane) for lane in range(LANES)]
+        if raw != [bool(b) for b in r["issue"]["raw_group"]]:
+            raise ValueError(f"ciclo {c}: comparações {bits(raw)} ≠ raw_group {bits(r['issue']['raw_group'])}")
+        cons = prefix(self.ready(c))
+        if cons != [bool(b) for b in r["x_issue"]["consumed"]]:
+            raise ValueError(f"ciclo {c}: prefixo {bits(cons)} ≠ consumed {bits(r['x_issue']['consumed'])}")
+        ill = r["x_decode"]["illegal"]
+        if [bool(a and not b) for a, b in zip(cons, ill)] != [bool(b) for b in r["issue"]["valid"]]:
+            raise ValueError(f"ciclo {c}: consumed & ~illegal ≠ issue_valid")
+        if sum(cons) != r["x_issue"]["count"]:
+            raise ValueError(f"ciclo {c}: issue_count {r['x_issue']['count']} ≠ {sum(cons)}")
+        if r["window"]["valid"][0] and r["x_issue"]["count"] == 0 and not r["issue"]["stall"] \
+                and not r["branch"]["mispredict"]:
+            raise ValueError(f"ciclo {c}: nada emitido sem stall")
+
+    # ---- texto ------------------------------------------------------------------------
+    def instr(self, pc: int) -> rv32.Instr:  # noqa: D102 (mesmo da base; explícito para leitura)
+        return super().instr(pc)

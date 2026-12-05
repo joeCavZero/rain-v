@@ -53,10 +53,17 @@ audio = "videos/audio/ep02/audio.toml"
 [episodes.03]
 title = "Decode e Issue: quem pode ir agora?"
 storyboard = "docs/videos/episodes/03-decode-issue.md"
-status = "planejado"
-g3 = "pendente"
+visual_spec = "docs/videos/episodes/03-decode-issue-visual.md"
+module = "rainv.scenes.ep03_decode_issue"
+scene_class = "Ep03DecodeIssue"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP03.md"
 g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP03.md"
 duration_s = 90
+data = ["videos/data/t1_decode_issue.json"]
+audio = "videos/audio/ep03/audio.toml"
 
 [episodes.04]
 title = "Execute: quatro ALUs e a hora da verdade"

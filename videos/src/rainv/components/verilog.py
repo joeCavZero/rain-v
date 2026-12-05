@@ -6,9 +6,12 @@ import textwrap
 from pathlib import Path
 
 import numpy as np
-from manim import AnimationGroup, LEFT, Rectangle, RoundedRectangle, VGroup
+from xml.sax.saxutils import escape
+
+from manim import AnimationGroup, LEFT, MarkupText, Rectangle, RoundedRectangle, VGroup
 
 from rainv import theme
+from rainv.fonts import font_family
 from rainv.utils.text import styled
 
 SRC = Path(__file__).resolve().parents[4] / "src"
@@ -29,17 +32,27 @@ def read_snippet(file: str, first: int, last: int, anchor: str) -> list[str]:
     return textwrap.dedent("\n".join(chunk)).splitlines()
 
 
+def _code_no_ligatures(text: str, style: str = "code"):
+    """Linha de código sem as ligaduras de programação da JetBrains Mono (``calt``):
+    ``!=``, ``==`` e ``<=`` aparecem como no arquivo, não como ≠, ═, ≤.
+    (``Text(disable_ligatures=True)`` não desliga ``calt``; a marcação Pango desliga.)"""
+    role, size_px, weight = theme.TYPE_SCALE[style]
+    return MarkupText(f'<span font_features="calt 0, liga 0">{escape(text)}</span>', font=font_family(role),
+                      font_size=theme.font_size(size_px), weight=weight, color=theme.TEXT)
+
+
 class VerilogPanel(VGroup):
     def __init__(self, file: str, first: int, last: int, anchor: str, highlight=None,
                  left: float = 0.0, top: float = 0.0, width: float | None = None,
-                 highlight_color: str = theme.ST_MEMWB, pad: float = 0.2):
+                 highlight_color: str = theme.ST_MEMWB, pad: float = 0.2, ligatures: bool = True):
         super().__init__()
         self.file, self.first, self.last = file, first, last
         self.highlight_lines = list(highlight or [])
         self.highlight_color = highlight_color
         code = read_snippet(file, first, last, anchor)
         self.header = styled(f"{file}:{first}-{last}", "mono_small", theme.TEXT_DIM)
-        self.code = VGroup(*[styled(line if line.strip() else " ", "code") for line in code])
+        make = styled if ligatures else _code_no_ligatures
+        self.code = VGroup(*[make(line if line.strip() else " ", "code") for line in code])
         step = theme.px(30) * 1.35
         inner_w = max([self.header.width] + [c.width for c in self.code])
         w = width or inner_w + 2 * pad

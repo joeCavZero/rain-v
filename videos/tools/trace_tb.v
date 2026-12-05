@@ -14,12 +14,19 @@
 //   vvp -n /tmp/trace.out +cycles=19                              (T1)
 //   vvp -n /tmp/trace.out +hex=inputs/cpu/hazards.hex +cycles=40  (T2)
 //   vvp -n /tmp/trace.out +cycles=19 +frontend                    (T1 + front-end, EP02)
+//   vvp -n /tmp/trace.out +cycles=19 +decode                      (T1 + decode/issue, EP03)
 //
 // +frontend acrescenta, logo após cada linha "T", uma linha "X" com o estado
 // interno do front-end (fila, consulta BTB/contador, corte do grupo, PC,
 // treino e conteúdo das tabelas), lido por hierarquia e amostrado na MESMA
 // borda de descida. Só leitura: nenhum sinal é forçado. Sem +frontend a saída
 // é idêntica à versão anterior.
+//
+// +decode acrescenta, logo após a linha "T" (e a "X", se houver), uma linha
+// "D" com a janela decodificada e as entradas/saídas do issue_unit: palavra
+// de cada lane, rs1/rs2/rd, uses_rs1/uses_rs2/reg_write, illegal,
+// rs*_resolved (forwarding), pending_block, consumed e issue_count, além do
+// WAW informativo do dependency_checker. Mesma borda de descida, só leitura.
 `timescale 1ns/1ps
 module trace_tb;
 reg clk=0, reset=1; always #5 clk=~clk;
@@ -27,7 +34,7 @@ wire [31:0] fetch_pc; wire [3:0] retire_valid; wire [127:0] retire_pc;
 wire [31:0] perf_cycles, perf_retired, perf_branches, perf_correct_predictions;
 wire [31:0] perf_mispredicts, perf_squashed, perf_stall_cycles, perf_empty_cycles, perf_redirects;
 central_processing_unit #(.IMEM_WORDS(256)) dut(.*);
-reg [1023:0] hex; integer c, i, ncyc; reg frontend;
+reg [1023:0] hex; integer c, i, ncyc; reg frontend, decode;
 initial begin
     #1;
     for (i = 0; i < 256; i = i + 1) dut.memory.ram.mem[i] = 32'b0;   // como cpu_program_tb.v:67
@@ -47,6 +54,7 @@ initial begin
         $display("R pc=%h word=%h", i * 4, dut.fe.fetch_unit.rom[i]);
     if (!$value$plusargs("cycles=%d", ncyc)) ncyc = 20;
     frontend = $test$plusargs("frontend");
+    decode = $test$plusargs("decode");
     repeat (2) @(posedge clk);
     #1 reset = 0;
     for (c = 0; c < ncyc; c = c + 1) begin
@@ -83,6 +91,13 @@ initial begin
                 dut.fe.branch_ctrl.predictor.counters,
                 dut.fe.branch_ctrl.btb.entry_valid, dut.fe.branch_ctrl.btb.entry_tag,
                 dut.fe.branch_ctrl.btb.entry_target, dut.fe.branch_ctrl.btb.entry_kind);
+        if (decode)
+            // Janela decodificada (lane 3 nos bits altos) e cadeia do issue_unit.
+            $display("D c=%0d dw=%h rs1=%b rs2=%b rd=%b urs1=%b urs2=%b rw=%b ill=%b r1ok=%b r2ok=%b pblk=%b cons=%b icnt=%0d waw=%b",
+                c, dut.decoded_instructions, dut.decoded_rs1, dut.decoded_rs2, dut.decoded_rd,
+                dut.decoded_uses_rs1, dut.decoded_uses_rs2, dut.decoded_reg_write, dut.decoded_illegal,
+                dut.rs1_resolved, dut.rs2_resolved, dut.issue.pending_block, dut.issue.consumed,
+                dut.issue_count, dut.dependencies.waw_bits);
     end
     $finish;
 end

@@ -29,8 +29,9 @@ O documento humano de cada narração fica ao lado do roteiro:
 `docs/videos/episodes/NN-*-narration.md`. A tabela dele é regenerada por
 `produce.py narration NN`.
 
-Episódios com áudio: **01** ([01-overview-narration.md](../../docs/videos/episodes/01-overview-narration.md))
-e **02** ([02-fetch-narration.md](../../docs/videos/episodes/02-fetch-narration.md)), com a
+Episódios com áudio: **01** ([01-overview-narration.md](../../docs/videos/episodes/01-overview-narration.md)),
+**02** ([02-fetch-narration.md](../../docs/videos/episodes/02-fetch-narration.md)) e **03**
+([03-decode-issue-narration.md](../../docs/videos/episodes/03-decode-issue-narration.md)), com a
 mesma voz, o mesmo léxico da série e a mesma trilha/mixagem (o teste
 `test_ep02_script_same_voice_music_and_mix` garante isso).
 
@@ -66,7 +67,7 @@ de vozes está em
 
 | `engine` | Tipo | Credencial (variável de ambiente) | Estilo (`style`) | Situação |
 | --- | --- | --- | --- | --- |
-| `piper` | local | — | não | voz atual do EP01 e do EP02 |
+| `piper` | local | — | não | voz R da série (EP01, EP02, EP03) |
 | `kokoro` | local (CPU) | — | não | amostras A e B geradas; `pip install -e ".[kokoro]"` + modelos abaixo |
 | `google` | nuvem, cota/pago | `GOOGLE_TTS_API_KEY` | só com `model` Gemini-TTS | adaptador pronto, nunca chamado de verdade |
 | `openai` | nuvem, pago | `OPENAI_API_KEY` | sim (`instructions`) | adaptador pronto, nunca chamado de verdade |

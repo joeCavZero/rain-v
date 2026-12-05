@@ -83,7 +83,7 @@ class QueueEntry(VGroup):
 class QueueBuffer(VGroup):
     def __init__(self, x0: float = -0.75, y0: float = 0.65, y1: float = 1.75, cell_w: float = 0.84,
                  gap: float = 0.08, depth: int = DEPTH, head: int = 0, tail: int = 0, occupancy: int = 0,
-                 label: str = "Fila", dest_label: str = "Decode/Issue"):
+                 label: str = "Fila", dest_label: str = "Decode/Issue", dest_color: str = theme.ST_ISSUE):
         super().__init__()
         self.x0, self.y0, self.y1, self.cell_w, self.gap, self.n_cells = x0, y0, y1, cell_w, gap, depth
         self.head, self.tail, self.occupancy = head, tail, occupancy
@@ -107,10 +107,10 @@ class QueueBuffer(VGroup):
         self._place_pointers(head, tail)
         self.occ_text = self._occ_text(occupancy)
         dest_w = 2.0
-        self.dest = RoundedRectangle(width=dest_w, height=0.5, corner_radius=0.08, stroke_color=theme.ST_ISSUE,
+        self.dest = RoundedRectangle(width=dest_w, height=0.5, corner_radius=0.08, stroke_color=dest_color,
                                      stroke_width=theme.stroke(2), stroke_opacity=theme.DIM_OPACITY, fill_opacity=0)
         self.dest.move_to(_p(right - dest_w / 2 + 0.08, self.frame.get_top()[1] + 0.35))
-        self.dest_label = styled(dest_label, "small", theme.ST_ISSUE).move_to(self.dest.get_center())
+        self.dest_label = styled(dest_label, "small", dest_color).move_to(self.dest.get_center())
         self.dest_label.set_opacity(theme.DIM_OPACITY)
         self.entries: dict[int, QueueEntry] = {}
         self.add(self.frame, self.label, self.cells, self.indices, self.head_tri, self.tail_tri, self.head_lbl,

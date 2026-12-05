@@ -15,6 +15,10 @@ Exemplos (de qualquer pasta):
 ``videos/data/README.md``), lidos da linha "X" do tracer (``+frontend``).
 Os grupos padrão saem idênticos aos do traço sem a opção.
 
+``--decode``: acrescenta ``x_decode`` (janela decodificada) e ``x_issue``
+(entradas e saídas do ``issue_unit``), lidos da linha "D" do tracer
+(``+decode``, EP03). Também não altera os grupos padrão.
+
 ``--check-tb`` (só T1): compara ``retire.valid``/``retire.pc`` de cada ciclo
 com o cronograma de ``tests/central_processing_unit_tb.v`` — conferência
 obrigatória do tracer (technical-validation.md §3). Falha = tracer errado.
@@ -143,6 +147,21 @@ def parse_frontend(line: str) -> tuple[int, dict]:
     }
 
 
+def parse_decode(line: str) -> tuple[int, dict]:
+    """Linha "D" do tracer → grupos x_decode / x_issue (layouts de central_processing_unit.v e issue_unit.v)."""
+    kv = dict(item.split("=", 1) for item in line.split()[1:])
+    regs = lambda key: lanes_words(bin_bits(kv[key], 20), 5, 2)  # noqa: E731
+    icnt = kv["icnt"]
+    return int(kv["c"]), {
+        "x_decode": {"word": lanes_words(kv["dw"], 8, 16), "rs1": regs("rs1"), "rs2": regs("rs2"),
+                     "rd": regs("rd"), "uses_rs1": lanes_bits(kv["urs1"]), "uses_rs2": lanes_bits(kv["urs2"]),
+                     "reg_write": lanes_bits(kv["rw"]), "illegal": lanes_bits(kv["ill"])},
+        "x_issue": {"rs1_resolved": lanes_bits(kv["r1ok"]), "rs2_resolved": lanes_bits(kv["r2ok"]),
+                    "pending_block": lanes_bits(kv["pblk"]), "consumed": lanes_bits(kv["cons"]),
+                    "count": None if _unknown(icnt) else int(icnt), "waw": lanes_bits(kv["waw"])},
+    }
+
+
 def _bool(s: str):
     return None if _unknown(s) else s == "1"
 
@@ -152,7 +171,8 @@ def _git(*args: str) -> str:
                           capture_output=True, text=True).stdout.strip()
 
 
-def simulate(hex_path: str | None, cycles: int, frontend: bool = False) -> tuple[list[str], str]:
+def simulate(hex_path: str | None, cycles: int, frontend: bool = False,
+             decode: bool = False) -> tuple[list[str], str]:
     sources = sorted(str(p) for p in (ROOT / "src").glob("*.v"))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "trace.out"
@@ -163,6 +183,8 @@ def simulate(hex_path: str | None, cycles: int, frontend: bool = False) -> tuple
             cmd.append(f"+hex={hex_path}")
         if frontend:
             cmd.append("+frontend")
+        if decode:
+            cmd.append("+decode")
         res = subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True, text=True)
     version = subprocess.run(["iverilog", "-V"], capture_output=True, text=True).stdout.splitlines()[0]
     return res.stdout.splitlines(), version
@@ -229,14 +251,19 @@ def main() -> int:
     ap.add_argument("--out", help="arquivo JSON de saída (sem: imprime)")
     ap.add_argument("--check-tb", action="store_true", help="conferir T1 contra o testbench da CPU")
     ap.add_argument("--frontend", action="store_true", help="acrescentar os grupos x_* do front-end (EP02)")
+    ap.add_argument("--decode", action="store_true", help="acrescentar x_decode/x_issue (decode/issue, EP03)")
     args = ap.parse_args()
 
-    lines, sim_version = simulate(args.hex, args.cycles, args.frontend)
+    lines, sim_version = simulate(args.hex, args.cycles, args.frontend, args.decode)
     cycles = [parse_line(l) for l in lines if l.startswith("T ")]
     if args.frontend:
         extra = dict(parse_frontend(l) for l in lines if l.startswith("X "))
         for rec in cycles:
             rec.update(extra[rec["cycle"]])
+    if args.decode:
+        dec = dict(parse_decode(l) for l in lines if l.startswith("D "))
+        for rec in cycles:
+            rec.update(dec[rec["cycle"]])
     program = []
     for l in lines:
         if l.startswith("R "):
@@ -256,6 +283,9 @@ def main() -> int:
             "parameters": "padrão do RTL (central_processing_unit #(.IMEM_WORDS(256)))",
             **({"extensions": "x_fetch, x_queue, x_train, x_predictor, x_btb (tracer +frontend; leitura "
                               "hierárquica, sem forçar sinais)"} if args.frontend else {}),
+            **({"decode_extensions": "x_decode, x_issue (tracer +decode; leitura hierárquica de "
+                                     "decoded_*, rs*_resolved, issue.pending_block, issue.consumed, "
+                                     "issue_count, dependencies.waw_bits)"} if args.decode else {}),
         },
         "program": program,
         "cycles": cycles,

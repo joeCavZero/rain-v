@@ -106,6 +106,18 @@ quando o episódio que os usa for implementado. Regras comuns:
 | `anim.Dim(mob, factor)` · `anim.later(t, anim)` | esmaecer pelas opacidades originais (não preenche retângulos vazados); atraso dentro de um `play` | use `Dim` em vez de `set_opacity` em tabelas e caixas vazadas |
 | `rainv.utils.frontend.FrontEndTrace()` | `.slots(c)`, `.entries(c)`, `.pointers(c)`, `.push_pop(c)`, `.counter(c, pc)`, `.btb_row(c, i)`, `.train_events(pc)` | lê `data/t1_frontend.json` (grupos `x_*`); `PROVENANCE` marca observado × derivado |
 
+### 3.0.2 Implementado (EP03)
+
+| Componente | Interface real | Notas |
+| --- | --- | --- |
+| `decode.DecodeTable(rows, token_x, field_x, label_x)` | `.tokens`, `.cell(lane, f)`, `.text(lane, f)`, `.mark(lane, f)`, `.set_fields(rows)` (troca de ciclo e desfaz as marcas numa animação só), `.anchor(lane, f, side)`, `.values` | uma linha por lane em `layout.lane_y`; "—" = campo que não gera dependência |
+| `decode.CompareMatrix(col_x)` | `.boxes[(j, l)]`, `.evaluate(result)` | as 6 comparações `j < l` do `dependency_checker` |
+| `decode.MaskColumn(name, bits, x, on_color)` | `.set_bits(bits)`, `.cell_point(lane)`, `.word` | máscara em coluna (bit na altura da lane) com a palavra do RTL no rodapé |
+| `decode.PrefixChain(column)` | `.run(ready, consumed)` → (animação, cadeado) | cadeia `consumed[i-1] → consumed[i]` |
+| `decode.BinaryFields(fields, meanings, left, y)` · `decode.RegisterReadPorts(x, top)` | `.frames/.bitrows/.names/.meanings`; `.read_arrows(sources)`, `.return_pulses(arrows)`, `.highlight(r)` | campos do tipo R; banco x0…x7 com 8 leituras |
+| `InstrToken(mode="decode")` · `QueueBuffer(dest_color=…)` · `VerilogPanel(ligatures=False)` | — | parâmetros novos, padrão inalterado (EP01/EP02 renderizam igual) |
+| `rainv.utils.decode_issue.DecodeIssueTrace()` | `.lanes(c)`, `.compare(c)`, `.raw_producer(c, l)`, `.ready(c)`, `.raw_mask(c)`, `.issue_mask(c)`, `.issue_count(c)`, `.ex_pcs(c)`; `bits()`, `prefix()`, `fields()` | lê `data/t1_decode_issue.json`; confere o `issue_unit` em cada ciclo no carregamento |
+
 Armadilhas encontradas no EP02 (valem para todos os episódios):
 
 - **Nunca nomeie atributos ou métodos de um `VGroup` com nomes do `Mobject`.**
@@ -114,6 +126,12 @@ Armadilhas encontradas no EP02 (valem para todos os episódios):
 - **Fade de troca de cena: um `FadeOut` por objeto.** Em um mesmo `play`,
   um `FadeOut` em grupo e um `FadeOut` de legenda que tenham um membro em
   comum fazem o Manim desmembrar o grupo, e tudo volta à cena.
+- **(EP03) JetBrains Mono tem ligaduras de programação** (`!=` → ≠, `<=` → ≤)
+  pela feature `calt`, que `Text(disable_ligatures=True)` não desliga. Para
+  código como no arquivo, use `VerilogPanel(ligatures=False)` (marcação Pango
+  `font_features="calt 0, liga 0"`).
+- **(EP03) Não anime o mesmo texto com duas animações no mesmo `play`**
+  (p. ex. `CrossFade` e `set_color`): a última vence e o valor novo some.
 
 ### 3.1 Componentes centrais (nomes pedidos no G3 → nome adotado)
 
@@ -351,7 +369,10 @@ __pycache__/
    `components/queue.py`), `CounterFSM` e `BTBTable` (`components/predictor.py`),
    `PCRegister`/`ROMView`/`FetchSlots` (`components/fetch.py`), `Dim`;
    traço do front-end `data/t1_frontend.json`; **G4 pendente de revisão humana**.
-5. `DataFlowArrow`/`Bus` → EP03; `ALUShape` → EP04.
+5. ✅ EP03: `DecodeTable`, `CompareMatrix`, `MaskColumn`, `PrefixChain`,
+   `BinaryFields`, `RegisterReadPorts` (`components/decode.py`), `DataFlowArrow`
+   de dependência; traço `data/t1_decode_issue.json` (tracer `+decode`);
+   **G4 pendente de revisão humana**. Próximo: `ALUShape` → EP04.
 6. `ForwardArrow`, `PipelineDiagram` → EP05; `DataMemory` → EP06.
 7. EP07 (reutiliza tudo; quase nenhum componente novo).
 
