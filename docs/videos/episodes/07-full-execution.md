@@ -81,13 +81,13 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
   forwarding curtas entre linhas `add x5` → `add x6` → `add x7`.
 - **Movimento/transições:** preenchimento por coluna; setas amarelas 0,6 s.
 - **Texto na tela (exato):**
-  > "Ciclo 3: quatro instruções aposentam juntas."
   > "A cadeia x5 → x6 → x7 sai uma por ciclo, com forwarding."
+  > "Ciclo 3: quatro instruções aposentam juntas."
 - **Verilog:** nenhum.
 - **Sinais/valores:** `issue_valid` 1111 (c1), 0001 (c2), 0001 (c3), 1111 (c4);
   x5 = 3, x6 = 6, x7 = 10.
 - **Relação com o RTL:** EP03 (prefixo) e EP05 (forwarding).
-- **Notas Manim:** usar `PipelineDiagram.fill` com dados de `t1_canonical.json`.
+- **Notas Manim (implementação):** `PipelineView` do EP01 com tokens `InstrToken` de identidade estável (`TracePlayer`) andando Fetch → Fila → Decode/Issue → Execute → Mem/WB a cada tique; contorno da janela na fila; setas de forwarding (`DataFlowArrow`, tipo `forward`) nos ciclos 2–4; abaixo, `RetireStrip` (aposentadas por ciclo) e `TotalCounter`; dados de `t1_full_program.json`.
 
 ### Cena 4 — Primeiro erro: o beq (00:30–00:44, 14 s)
 - **Objetivo:** ciclos 5–8: recuperação.
@@ -103,7 +103,7 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
 - **Verilog:** nenhum (o código foi mostrado no EP04).
 - **Sinais/valores:** ciclo 5: `kill_mask = 1100`, `PC ← 0x24`; ciclo 6: fetch em 0x24.
 - **Relação com o RTL:** `branch_recovery`, flush da fila, ID/EX ← bolha.
-- **Notas Manim:** instâncias anuladas aparecem como linhas cinza curtas na tabela; depois da cena, colapsam para não poluir (manter só um ✕ marcador).
+- **Notas Manim (implementação):** contorno `SIG_BRANCH` no desvio; as mais jovens de Execute (`kill_mask`) e as emitidas no mesmo ciclo ficam riscadas e esmaecidas; cartão `EventPanel` com previsto/real/novo PC (do traço); no tique seguinte somem.
 
 ### Cena 5 — O preditor aprende o laço (00:44–01:02, 18 s)
 - **Objetivo:** ciclos 9–13: erro, treino e acerto.
@@ -122,7 +122,7 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
 - **Sinais/valores:** [reference-traces §1.3](../reference-traces.md#13-estado-do-preditor-e-do-btb-para-o-blt-pc-0x30);
   `perf_correct_predictions` passa a 1 (conta na borda do fim do ciclo 13).
 - **Relação com o RTL:** `branch_control.v:199-218` (treino), 131–156 (previsão).
-- **Notas Manim:** reutiliza `CounterFSM` e `BTBTable` do EP02.
+- **Notas Manim (implementação):** no ciclo 10, o token do `blt` em Fetch recebe contorno e o cartão "o preditor aprendeu" mostra o contador (01 → 10) e a entrada do BTB, lidos do traço; no ciclo 13, contorno `SIG_OK` e cartão de acerto.
 
 ### Cena 6 — Saída do laço e halt (01:02–01:12, 10 s)
 - **Objetivo:** ciclos 14–18: últimos dois mispredicts e o fim.
@@ -133,7 +133,7 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
 - **Movimento/transições:** ~2,5 s por ciclo de evento; demais ciclos em 0,5 s.
 - **Texto na tela (exato):**
   > "Saída do laço: previsto tomado, não foi. Mais uma correção."
-  > "Ciclo 18: o halt aposenta. Fim do programa."
+  > "Ciclo 18: a parada do teste aposenta. Fim do programa."
 - **Verilog:** nenhum.
 - **Sinais/valores:** ciclo 14: `kill_mask = 1110`; ciclo 17: `kill_mask = 1110`;
   aposentadorias nos ciclos 14 (0x30, 0x2C), 15 (0x30), 18 (0x34).
@@ -151,7 +151,7 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
 - **Texto na tela (exato):**
   > "19 ciclos · 17 instruções · 4 previsões erradas"
   > "IPC 0,89: programa curto, cheio de desvios e dependências."
-  > Rodapé (26 px): "Mesmo hardware, código independente: IPC 3,73 (simulação RTL, programa independent)."
+  > (sem rodapé T4: o G3 restringiu as métricas ao T1 — ver AUDIT_G3_EP07.md)
 - **Verilog:** `central_processing_unit.v:323-324`
   ```verilog
   perf_cycles <= perf_cycles + 32'd1;
@@ -161,14 +161,14 @@ tokens do ciclo corrente; **abaixo à direita**, `ClockIndicator` e um
   (`perf_mispredicts = 4`, `perf_correct_predictions = 1`, `perf_retired = 17`,
   `perf_cycles = 19`); `perf_squashed = 18` (traço).
 - **Relação com o RTL:** contadores definidos em `CPU_INTEGRATION.md` §9.
-- **Notas Manim:** vírgula decimal.
+- **Notas Manim:** vírgula decimal. **Implementação:** a tira de aposentadas por ciclo da cena 3–6 sobe e cresce (com a linha tracejada da largura 4); à direita, 17 aposentadas, 19 ciclos e IPC ≈ 0,89 (17 ÷ 19); abaixo, `central_processing_unit.v:323-324` com a linha do `perf_retired` destacada. Sem a barra do `independent` (G3).
 
 ### Cena 8 — Encerramento da série (01:25–01:30, 5 s)
 - **Visual:** logotipo; mini-mapa completo aceso; lista dos 7 episódios em 26 px.
 - **Texto na tela (exato):**
   > "Buscar · decidir · executar · aposentar — 4 de cada vez, sempre em ordem."
   > "Fim da série RAIN-V"
-- **Notas Manim:** `SeriesOutro(final=True)`. ⚠ Link do repositório/créditos: pendente de definição pelo dono do projeto.
+- **Notas Manim:** logotipo reconstruído, mini-mapa ao centro, resumo e fecho. ⚠ Link do repositório/créditos: pendente de definição pelo dono do projeto.
 
 Soma: 4 + 10 + 16 + 14 + 18 + 10 + 13 + 5 = **90 s**.
 

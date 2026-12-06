@@ -32,7 +32,7 @@ O render final passou por `produce.py render`, `audio`, `validate`,
 | MP4 | `videos/renders/final/rainv_ep07_final.mp4` |
 | Vídeo | 1920×1080, 30 FPS, 2700 quadros, 90,000 s, H.264/yuv420p |
 | Áudio | AAC estéreo, 48 kHz, 90 s |
-| SHA-256 do MP4 refinado | `f66d4cbcfdbfcff798ade4df9a5cd697cdadd8c826e66f52e2b1d944cc1338bd` |
+| SHA-256 do MP4 (refinamento visual de 2026-12-05) | `88d51a292de4a40ca52d32a498f5a801919ad7de0a04d18712d3c82ea7fc2fe1` (antes: `f66d4cbc…38bd`) |
 | SHA-256 do trace | `387977e9e39532c75bb057f9ad4bdd97f722cdc9effba32c819573d7be9dcc57` |
 | Mix | −16,3 LUFS; pico verdadeiro −2,0 dBTP; fala 18,2 dB acima da trilha |
 | Voz | 16 falas, 60,8 s; Piper `pt_BR-cadu-medium`, parâmetros oficiais; léxico RAIN-V → “Rêin Fáiv” |
@@ -80,6 +80,54 @@ o fluxo, e os descartes por branch esmaecem as lanes anuladas. A narração,
 os WAVs e a música originais foram preservados. O render final passou por
 `render`, `validate`, `contact-sheet` e `report` novamente, sem tocar nos
 MP4s dos episódios 01–06.
+
+## Refinamento visual (2026-12-05, segunda passagem)
+
+O render da Fase 13 ainda tinha defeitos visuais:
+
+- tokens soltos sobre o rótulo "FILA 8";
+- "PREVISTO ≠ REAL" e "PC → 0x…" deixando rastros;
+- lanes anuladas deslocadas para fora da linha;
+- textos de lane centralizados e desalinhados;
+- sem setas Fetch → Fila → Decode/Issue;
+- legendas fora da faixa R-CAP;
+- tela de métricas vazia;
+- mini-mapa e relógio da série ausentes.
+
+A cena foi refeita sobre os componentes dos EP01–06. Os tempos das cenas e a narração (WAVs, trilha e mixagem) não mudaram.
+
+- **Vista:** `PipelineView` do EP01 (Fetch → Fila → Decode/Issue → Execute → Mem/WB) e mini-mapa, relógio "ciclo N" e selo "programa T1" na faixa superior.
+- **Tokens:** cada instrução em voo é um `InstrToken` com identidade estável (`TracePlayer`, conferido contra o traço a cada ciclo), que anda de estágio em estágio a cada tique.
+  - A fila mostra suas entradas, com o contorno da janela.
+  - Em Decode/Issue, as que esperam ficam esmaecidas e aparece "emite k".
+- **Desvios:** o desvio recebe contorno. As mais jovens de Execute (`kill_mask`) e as emitidas no mesmo ciclo ficam riscadas no lugar, sem deslocamento.
+  - Um cartão mostra previsto, real e novo PC, todos lidos do traço.
+  - No ciclo 10, o cartão "o preditor aprendeu" mostra o contador (01 → 10) e o BTB 0x30 → 0x2C.
+  - No ciclo 13, aparece o cartão de acerto.
+  - "bolha" marca Execute vazio nos ciclos de recuperação.
+- **Forwarding:** setas tracejadas do produtor (Execute ou Mem/WB) para a consumidora nos ciclos 2–4.
+- **Aposentadoria:** tira "aposentadas por ciclo" e total acumulado. Na cena 7 a tira cresce para o placar, com a linha da largura 4, 17 aposentadas, 19 ciclos, IPC ≈ 0,89 e `central_processing_unit.v:323-324`.
+- **Textos:**
+  - Legendas na faixa R-CAP, com os textos exatos do roteiro.
+  - O roteiro foi ajustado em dois pontos: a ordem das legendas da cena 3, para acompanhar a narração, e "a parada do teste aposenta" no lugar de "o halt aposenta".
+  - O rodapé T4 (3,73) foi removido, conforme o G3.
+- **Programa (cena 2):** duas colunas com faixas por trecho: independentes, cadeia RAW, desvio, caminho errado, preparação, laço · 3 voltas e parada do teste.
+- **Encerramento:** o logotipo é reconstruído, o mini-mapa vai ao centro e entram o resumo e "Fim da série RAIN-V".
+
+**Verificações:**
+
+- `produce.py render 07` e `validate 07`: OK. São 2700 quadros (90,000 s), 1920×1080 H.264 e AAC 48 kHz estéreo; as 8 cenas terminam no tempo planejado.
+- Suíte de vídeo: **410 passed**. `test_ep07.py` ganhou 5 testes, entre eles:
+  - legendas literais do roteiro;
+  - limites de leitura;
+  - `TracePlayer` × traço;
+  - números das legendas;
+  - geometria.
+- `scripts/test_cpu.sh`: 10 passaram.
+- WAVs de voz (EP01–07): md5 iguais antes e depois.
+- MP4 do EP01–06: SHA-256 inalterados.
+
+Arquivos: `videos/src/rainv/scenes/ep07_full_program.py`, `videos/src/rainv/components/full_program.py`, `videos/src/rainv/components/instruction.py` (só o modo de token `pipe`, novo), `videos/tests/test_ep07.py` e o roteiro.
 
 ## Pendências humanas
 
