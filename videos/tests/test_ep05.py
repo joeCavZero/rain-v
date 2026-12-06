@@ -350,11 +350,11 @@ def test_t1_common_groups_equal_execute_trace(videos_dir):
 
 
 # ==== manifesto =============================================================================
-def test_manifest_ep05_renderable_and_07_not():
+def test_manifest_ep05_and_07_renderable():
     m = manifest.load()
     ep5 = m.episodes["05"]
     assert ep5.renderable()[0]
     assert ep5.g4 == "pendente"
     assert ep5.audio and "ep05" in str(ep5.audio)
-    assert not m.episodes["07"].renderable()[0]
-    assert [e for e, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06"]
+    assert m.episodes["07"].renderable()[0]
+    assert [e for e, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06", "07"]

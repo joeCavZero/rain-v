@@ -318,11 +318,11 @@ def test_execute_trace_matches_cpu_testbench(videos_dir):
 
 
 # ==== manifesto =============================================================================
-def test_manifest_ep04_renderable_and_07_not():
+def test_manifest_ep04_and_07_renderable():
     m = manifest.load()
     ep4 = m.episodes["04"]
     assert ep4.renderable()[0]
     assert ep4.g4 == "pendente"
     assert ep4.audio and "ep04" in str(ep4.audio)
-    assert not m.episodes["07"].renderable()[0]
-    assert [e for e, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06"]
+    assert m.episodes["07"].renderable()[0]
+    assert [e for e, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06", "07"]

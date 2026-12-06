@@ -113,7 +113,14 @@ audio = "videos/audio/ep06/audio.toml"
 [episodes.07]
 title = "Um programa completo, ciclo a ciclo"
 storyboard = "docs/videos/episodes/07-full-execution.md"
-status = "planejado"
-g3 = "pendente"
+visual_spec = "docs/videos/episodes/07-full-program-visual.md"
+module = "rainv.scenes.ep07_full_program"
+scene_class = "Ep07FullProgram"
+status = "implementado"
+g3 = "aprovado"
+g3_audit = "docs/AUDIT_G3_EP07.md"
 g4 = "pendente"
+g4_audit = "docs/AUDIT_G4_EP07.md"
 duration_s = 90
+data = ["videos/data/t1_full_program.json"]
+audio = "videos/audio/ep07/audio.toml"

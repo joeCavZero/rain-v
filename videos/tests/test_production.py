@@ -40,10 +40,9 @@ def test_manifest_has_seven_real_episodes(man):
         assert ep.g4 == "pendente"  # nenhum G4 aprovado automaticamente
 
 
-def test_only_ep01_to_ep06_renderable(man):
+def test_all_seven_renderable(man):
     ok = {k: e.renderable()[0] for k, e in man.episodes.items()}
-    assert ok == {**{f"{i:02d}": True for i in range(1, 7)}, "07": False}
-    assert "não implementado" in man.get("07").renderable()[1]
+    assert ok == {f"{i:02d}": True for i in range(1, 8)}
 
 
 def test_manifest_validation_catches_errors():
@@ -79,9 +78,9 @@ def test_cli_list_from_any_directory(tmp_path):
     assert "RAIN-V: quatro instruções por ciclo" in r.stdout and "Um programa completo, ciclo a ciclo" in r.stdout
 
 
-def test_cli_refuses_unimplemented_episode(tmp_path):
-    r = run_tool("produce.py", "preview", "07", cwd=tmp_path)
-    assert r.returncode == 1 and "não implementado" in r.stderr and "nada foi renderizado" in r.stderr
+def test_cli_reports_ep07_implemented(tmp_path):
+    r = run_tool("produce.py", "status", "07", cwd=tmp_path)
+    assert r.returncode == 0 and "renderizável: sim" in r.stdout
 
 
 def test_cli_unknown_episode_is_usage_error(tmp_path):
@@ -229,9 +228,12 @@ def test_report_never_approves_g4(tmp_path, tiny_video, man):
     assert json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))["episodio"] == "01"
 
 
-def test_production_report_tool_without_mp4_fails(tmp_path, monkeypatch):
+def test_production_report_tool_ep07(tmp_path):
     r = run_tool("production_report.py", "07", cwd=tmp_path)
-    assert r.returncode == 1 and "MP4 não encontrado" in r.stderr
+    if manifest.load().get("07").output(manifest.PRESETS["final"]).is_file():
+        assert r.returncode == 0 and "G4 PENDENTE DE REVISÃO" in r.stdout
+    else:
+        assert r.returncode == 1 and "MP4 não encontrado" in r.stderr
 
 
 # ---- MP4s do EP01 (só se já renderizados) --------------------------------------------

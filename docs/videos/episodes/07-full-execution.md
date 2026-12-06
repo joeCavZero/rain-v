@@ -1,7 +1,14 @@
 # EP 07 — Um programa completo, ciclo a ciclo
 
-> Duração-alvo: 90 s · Formato: 1920×1080, 30 fps · Sem narração
-> Status: revisado-técnico (G1 e G2 aprovados em [AUDIT_G1_G2.md](../../AUDIT_G1_G2.md), 2026-12-04; G3 formal pendente) · RTL: commit `2d61cd6` (src idêntico em `14a5ab7`)
+> Duração: 90 s · Formato: 1920×1080, 30 fps · Narração: voz R
+> Status: G3 técnico aprovado em [AUDIT_G3_EP07.md](../../AUDIT_G3_EP07.md); G4 pendente de revisão humana · RTL: commit `2d61cd6`
+
+**Revisão de produção:** a cena acompanha o T1 nos ciclos 0–18 com quatro
+estágios e a fila de oito entradas entre Fetch e Decode/Issue. O painel de
+ciclo e a contagem acumulada seguem [07-full-program-visual.md](07-full-program-visual.md).
+Emissões especulativas anuladas são riscadas e nunca entram nas 17
+aposentadorias. As oito janelas de tempo abaixo permanecem em 90 segundos;
+o roteiro de voz está em [07-full-program-narration.md](07-full-program-narration.md).
 
 ## A. Objetivo didático
 

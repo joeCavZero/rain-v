@@ -343,11 +343,11 @@ def test_decode_table_tracks_values_and_marks(di):
 
 
 # ---- manifesto / CLI ---------------------------------------------------------------------
-def test_manifest_ep03_renderable_and_07_not():
+def test_manifest_ep03_and_07_renderable():
     m = manifest.load()
     ep3 = m.episodes["03"]
     assert ep3.renderable()[0]
     assert ep3.g4 == "pendente"
     assert ep3.audio and "ep03" in str(ep3.audio)
-    assert not m.episodes["07"].renderable()[0]
-    assert [e for e, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06"]
+    assert m.episodes["07"].renderable()[0]
+    assert [e for e, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06", "07"]

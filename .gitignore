@@ -6,10 +6,12 @@
 *.mp4
 /videos/media/
 /videos/renders/
+/media/
 
 # Áudio: modelos de voz do Piper (~63 MB cada; baixados com produce.py narration NN --baixar-voz).
-# As falas geradas (videos/audio/epNN/voice/*.wav) SÃO versionadas: o Piper não é determinístico.
+# WAVs gerados ficam apenas no disco local; manifests e configurações são fontes versionáveis.
 /videos/audio/models/
+*.wav
 
 # Python (ambiente virtual e caches da infraestrutura de vídeos)
 .venv/
@@ -18,5 +20,3 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 /videos/build/
-
-*.wav

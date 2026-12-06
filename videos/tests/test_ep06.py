@@ -491,11 +491,11 @@ def test_testbench_zeroes_ram_documented(videos_dir, repo_dir):
 
 
 # ==== manifesto =============================================================================
-def test_manifest_ep06_renderable_and_07_not():
+def test_manifest_ep06_and_07_renderable():
     m = manifest.load()
     e = m.episodes["06"]
     assert e.renderable()[0]
     assert e.g4 == "pendente" and e.g3 == "aprovado"
     assert e.audio and "ep06" in str(e.audio)
-    assert not m.episodes["07"].renderable()[0]
-    assert [n for n, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06"]
+    assert m.episodes["07"].renderable()[0]
+    assert [n for n, x in m.episodes.items() if x.renderable()[0]] == ["01", "02", "03", "04", "05", "06", "07"]

@@ -1,0 +1,176 @@
+[narration]
+episode = "07"
+language = "pt-BR"
+storyboard = "docs/videos/episodes/07-full-execution.md"
+visual_spec = "docs/videos/episodes/07-full-program-visual.md"
+doc = "docs/videos/episodes/07-full-program-narration.md"
+min_gap = 0.35
+
+[voice]
+engine = "piper"
+model = "pt_BR-cadu-medium"
+length_scale = 1.08
+noise_scale = 0.5
+noise_w = 0.333
+sentence_silence = 0.22
+
+[music]
+track = "rainv-estudo"
+
+[mix]
+speech_lufs = -16.0
+music_open_db = -6.0
+music_body_db = -11.0
+music_duck_db = -19.0
+music_open_duck_db = -14.0
+duck_attack = 0.30
+duck_hold = 1.5
+duck_release = 0.70
+fade_in = 1.0
+fade_out = 2.0
+true_peak_max = -1.5
+final_lufs = -16.0
+
+[[lines]]
+id = "01a"
+scene = 1
+start = 0.85
+anchor = "0,70 — abertura"
+end_by = 3.65
+visible = "EP 07 · Programa completo"
+text = "RAIN-V: um programa completo."
+
+[[lines]]
+id = "02a"
+scene = 2
+start = 4.75
+anchor = "4,50 — listagem T1"
+end_by = 9.6
+visible = "O programa T1"
+text = "O programa tem somas, dependências, desvios e um laço."
+
+[[lines]]
+id = "02b"
+scene = 2
+start = 9.95
+anchor = "9,80 — listagem completa"
+end_by = 13.7
+visible = "14 palavras de programa"
+text = "Vamos segui-lo do primeiro fetch à última aposentadoria."
+
+[[lines]]
+id = "03a"
+scene = 3
+start = 14.45
+anchor = "14,30 — ciclos 0 e 1"
+end_by = 19.7
+visible = "Quatro instruções independentes são emitidas"
+text = "Primeiro, quatro instruções independentes são emitidas juntas."
+
+[[lines]]
+id = "03b"
+scene = 3
+start = 20.1
+anchor = "20,00 — ciclo 2"
+end_by = 24.7
+visible = "RAW: a emissão cai para uma instrução"
+text = "A dependência reduz a emissão: a mais jovem espera."
+
+[[lines]]
+id = "03c"
+scene = 3
+start = 25.15
+anchor = "24,80 — ciclo 3"
+end_by = 29.7
+visible = "Quatro aposentam juntas"
+text = "O encaminhamento entrega os operandos; quatro já aposentam no mesmo ciclo."
+
+[[lines]]
+id = "04a"
+scene = 4
+start = 30.45
+anchor = "30,30 — ciclo 5"
+end_by = 35.2
+visible = "beq: previsão errada"
+text = "O desvio era tomado. Erro: as mais jovens são anuladas."
+
+[[lines]]
+id = "04b"
+scene = 4
+start = 35.6
+anchor = "35,50 — ciclos 6 e 7"
+end_by = 43.7
+visible = "Execute vazio · recuperação"
+text = "Execute fica vazio por dois ciclos; depois, o caminho correto chega."
+
+[[lines]]
+id = "05a"
+scene = 5
+start = 44.45
+anchor = "44,30 — ciclo 9"
+end_by = 50.2
+visible = "blt tomado: o preditor aprende o laço"
+text = "Na primeira volta, o desvio do laço surpreende o preditor."
+
+[[lines]]
+id = "05b"
+scene = 5
+start = 50.6
+anchor = "50,50 — ciclo 11"
+end_by = 56.2
+visible = "Corpo do laço volta a Execute"
+text = "Ele aprende o destino. A próxima volta segue sem correção."
+
+[[lines]]
+id = "05c"
+scene = 5
+start = 56.6
+anchor = "56,50 — ciclo 13"
+end_by = 61.7
+visible = "blt tomado e previsto tomado: acerto"
+text = "Agora a previsão acerta, e a ordem das instruções permanece."
+
+[[lines]]
+id = "06a"
+scene = 6
+start = 62.25
+anchor = "62,00 — ciclo 14"
+end_by = 66.7
+visible = "Saída do laço: previsão errada"
+text = "Na saída do laço, a previsão precisa ser corrigida outra vez."
+
+[[lines]]
+id = "06b"
+scene = 6
+start = 67.05
+anchor = "66,80 — ciclos 16 a 18"
+end_by = 71.7
+visible = "A parada aposenta sem escrever registrador"
+text = "A parada do teste também desvia, e aposenta no ciclo dezoito."
+
+[[lines]]
+id = "07a"
+scene = 7
+start = 72.45
+anchor = "72,30 — painel IPC"
+end_by = 78.0
+visible = "17 instruções aposentadas · 19 ciclos"
+text = "Dezessete instruções aposentadas em dezenove ciclos."
+
+[[lines]]
+id = "07b"
+scene = 7
+start = 78.4
+anchor = "78,20 — conta IPC"
+end_by = 84.7
+visible = "IPC = 17 ÷ 19 ≈ 0,89"
+text = "IPC é aposentadorias por ciclo: aqui, zero vírgula oitenta e nove."
+
+[[lines]]
+id = "08a"
+scene = 8
+start = 85.35
+anchor = "85,20 — encerramento"
+end_by = 89.6
+visible = "Fim da série RAIN-V"
+text = "Quatro estágios, até quatro por ciclo, sempre em ordem."

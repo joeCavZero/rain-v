@@ -33,9 +33,7 @@ def test_script_loads_and_matches_manifest(script):
     assert script.voice.engine == "piper" and script.voice.model == "pt_BR-cadu-medium"
     assert script.language == "pt-BR" and len(script.lines) >= 15
     assert {ln.scene for ln in script.lines} == set(range(1, 9))  # toda cena tem narração
-    for ep_ in manifest.load().episodes.values():  # 07 continua sem áudio
-        if ep_.number not in ("01", "02", "03", "04", "05", "06"):
-            assert ep_.audio is None
+    assert all(ep_.audio for ep_ in manifest.load().episodes.values())
 
 
 def test_lexicon_applies_whole_words(script):
@@ -211,9 +209,9 @@ def test_cli_narration_checks_without_regenerating(script, takes):
     assert after == before
 
 
-def test_cli_narration_refuses_episode_without_audio():
+def test_cli_narration_ep07_is_available():
     r = run_tool("narration", "07")
-    assert r.returncode == 1 and "não tem áudio" in r.stderr
+    assert r.returncode == 0 and "Falas encaixadas" in r.stdout
 
 
 @pytest.mark.parametrize("preset_name", ["preview", "final"])
