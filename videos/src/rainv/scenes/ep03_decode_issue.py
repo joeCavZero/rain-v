@@ -185,9 +185,10 @@ class Ep03DecodeIssue(Scene):
         falls, build = intro_animations(logo)
         self.minimap = PipelineMiniMap(lit=("issue",))
         tl.play(*[later(t, a) for t, a in falls], *[later(0.85, a) for a in build],
-                later(0.3, FadeIn(title, run_time=0.4)), later(1.4, FadeIn(self.minimap, run_time=0.4)))
+                later(0.3, FadeIn(title, run_time=0.4)))
+        # o mini-mapa só entra quando o logotipo sai: na abertura, nada solto em R-TOP
         tl.at(3.7)
-        tl.play(FadeOut(logo, title, run_time=0.3))
+        tl.play(FadeOut(logo, title, run_time=0.3), FadeIn(self.minimap, run_time=0.3))
 
     # ------------------------------------------------------------------ Cena 2
     def scene_02_janela(self):
